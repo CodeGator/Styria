@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Notes"
+        x:Class="Notes.MainWindow"
+        x:DataType="local:NoteViewModel"
+        Width="360" Height="300"
+        Title="Notes">
+  <StackPanel Margin="24" Spacing="10">
+    <TextBlock Classes="title" Text="My notes" />
+    <local:Badge Label="3 new" Dismissed="OnDismissed" />
+    <TextBox Text="{Binding Heading}" />
+    <Button Content="Save" Background="{StaticResource Accent}" Foreground="White" />
+  </StackPanel>
+</Window>

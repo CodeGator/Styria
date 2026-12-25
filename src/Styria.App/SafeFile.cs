@@ -1,0 +1,45 @@
+namespace Styria.App;
+
+/// <summary>Writes files so that a crash or power cut leaves the old one or the new one, whole.</summary>
+public static class SafeFile
+{
+    /// <remarks>
+    /// The bytes go to a new file beside the old one and are flushed to the disk before the new
+    /// one takes its name, which the file system does in one step.
+    /// </remarks>
+    public static void Write(string path, ReadOnlySpan<byte> bytes)
+    {
+        // A link stays a link: it is what it points to that is replaced.
+        var target = File.Exists(path) && File.ResolveLinkTarget(path, returnFinalTarget: true) is { } linked
+            ? linked.FullName
+            : Path.GetFullPath(path);
+        if (File.Exists(target) && new FileInfo(target).IsReadOnly)
+            throw new UnauthorizedAccessException($"{Path.GetFileName(target)} is read-only.");
+
+        // A name no file has, so that nothing of anyone's is written over.
+        var temporary = $"{target}.{Path.GetRandomFileName()}.saving";
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+
+            if (!OperatingSystem.IsWindows() && File.Exists(target))
+                File.SetUnixFileMode(temporary, File.GetUnixFileMode(target));
+            File.Move(temporary, target, overwrite: true);
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(temporary);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // A file left over does no harm, and mustn't hide why the save failed.
+            }
+        }
+    }
+}

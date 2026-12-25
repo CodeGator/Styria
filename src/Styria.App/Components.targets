@@ -1,0 +1,104 @@
+<Project>
+
+  <!--
+    Builds the list of open-source packages the program is made from, for the About window's Open
+    Source tab: name, version, description, website, license and license text, read from each
+    package as it was restored. It is made at every build, so it keeps itself up to date.
+  -->
+  <UsingTask TaskName="ListComponents" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.Xml.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        const string Mit = "MIT License\n\n{0}\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.";
+
+        var packages = new SortedDictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Files)
+        {
+            var id = file.GetMetadata("NuGetPackageId");
+            var version = file.GetMetadata("NuGetPackageVersion");
+            var within = file.GetMetadata("PathInPackage").Replace('/', Path.DirectorySeparatorChar);
+            var full = file.GetMetadata("FullPath");
+            if (id.Length == 0 || within.Length == 0 || !full.EndsWith(within, StringComparison.OrdinalIgnoreCase))
+                continue;
+            packages[id] = new[] { version, full.Substring(0, full.Length - within.Length) };
+        }
+
+        var found = new List<XElement>();
+        foreach (var package in packages)
+        {
+            var folder = package.Value[1];
+            var spec = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.nuspec").FirstOrDefault() : null;
+            if (spec == null)
+                continue;
+            var about = XDocument.Load(spec).Root.Elements().First(e => e.Name.LocalName == "metadata");
+            Func<string, XElement> part = name => about.Elements().FirstOrDefault(e => e.Name.LocalName == name);
+            Func<string, string> said = name => part(name) == null ? "" : part(name).Value.Trim();
+            var license = part("license");
+            var kind = license == null ? "" : (string)license.Attribute("type");
+            var named = kind == "expression" ? license.Value.Trim() : "";
+
+            // The license files that came with the package, else the text of the one it names.
+            var files = Directory.GetFiles(folder)
+                .Where(f => new[] { "LICENSE", "LICENCE", "COPYING", "NOTICE", "THIRD-PARTY" }
+                    .Any(p => Path.GetFileName(f).ToUpperInvariant().StartsWith(p)))
+                .ToList();
+            if (kind == "file")
+            {
+                var stated = Path.Combine(folder, license.Value.Trim().Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(stated) && !files.Contains(stated, StringComparer.OrdinalIgnoreCase))
+                    files.Insert(0, stated);
+            }
+
+            var text = string.Join("\n\n\n", files.Where(f => new FileInfo(f).Length < 200000)
+                .Select(f => File.ReadAllText(f).Replace("\r\n", "\n").TrimEnd()));
+            if (text.Length == 0 && named == "MIT")
+            {
+                var holder = said("copyright").Length > 0 ? said("copyright") : "Copyright (c) " + said("authors");
+                text = string.Format(Mit, holder);
+            }
+            if (text.Length == 0)
+            {
+                text = named.Length > 0
+                    ? "This component is licensed under " + named + ". Its package came without the text, which is published at https://spdx.org/licenses/" + named.Split(' ')[0].Trim('(', ')') + ".html"
+                    : "Its package came without a license file. See " + said("licenseUrl");
+            }
+
+            var repository = part("repository");
+            var link = said("projectUrl").Length > 0 ? said("projectUrl")
+                : repository == null ? "" : (string)repository.Attribute("url") ?? "";
+            found.Add(new XElement("component",
+                new XAttribute("name", package.Key),
+                new XAttribute("version", package.Value[0]),
+                new XAttribute("license", named),
+                new XAttribute("link", link),
+                new XElement("description", string.Join(" ", said("description").Split((char[])null, StringSplitOptions.RemoveEmptyEntries))),
+                // Some license files have page breaks and the like, which XML can't hold.
+                new XElement("text", new string(text.Where(c => c >= ' ' || c == '\n' || c == '\t').ToArray()))));
+        }
+
+        var listed = new XDocument(new XElement("components", found)).ToString();
+        if (!File.Exists(Output) || File.ReadAllText(Output) != listed)
+            File.WriteAllText(Output, listed);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="EmbedComponents" DependsOnTargets="ResolveReferences" BeforeTargets="AssignTargetPaths">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <ListComponents Files="@(ReferenceCopyLocalPaths)" Output="$(IntermediateOutputPath)components.xml" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)components.xml" LogicalName="components.xml" />
+      <FileWrites Include="$(IntermediateOutputPath)components.xml" />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,2 @@
+# Samples are compared byte for byte, so Git must not change their line endings.
+samples/* -text

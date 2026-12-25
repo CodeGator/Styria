@@ -1,0 +1,44 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Threading;
+using Avalonia.Themes.Fluent;
+
+namespace Styria.App;
+
+public sealed class DesignerApp : Application
+{
+    public override void Initialize()
+    {
+        Styles.Add(new FluentTheme());
+        Styles.Add(new Dock.Avalonia.Themes.Fluent.DockFluentTheme());
+        Styles.Add(new StyleInclude(new Uri("avares://Styria.App/"))
+        {
+            Source = new Uri("avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml"),
+        });
+        Styles.Add(new StyleInclude(new Uri("avares://Styria.App/"))
+        {
+            Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"),
+        });
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        // Left to take its course afterwards; this only has it written down.
+        Dispatcher.UIThread.UnhandledException += (_, e) => CrashLog.Write(e.Exception, "Unhandled exception on the window's thread");
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.MainWindow = new MainWindow(desktop.Args?.FirstOrDefault(), Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "layout.json"));
+        base.OnFrameworkInitializationCompleted();
+    }
+}
+
+internal static class Program
+{
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        CrashLog.Watch();
+        return AppBuilder.Configure<DesignerApp>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
+    }
+}

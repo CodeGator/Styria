@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- Avalonia's help text, for the property grid's descriptions. -->
+    <CopyDocumentationFilesFromPackages>true</CopyDocumentationFilesFromPackages>
+    <ApplicationIcon>Assets\styria.ico</ApplicationIcon>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Dock.Avalonia" Version="12.2.0" />
+    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.2.0" />
+    <PackageReference Include="Dock.Model.Mvvm" Version="12.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Styria.Preview\Styria.Preview.csproj" />
+    <ProjectReference Include="..\Styria.PropertyGrid\Styria.PropertyGrid.csproj" />
+    <ProjectReference Include="..\Styria.Code\Styria.Code.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+    <!-- The user guide's pictures, the same ones the documents show. -->
+    <AvaloniaResource Include="..\..\docs\images\*.png" Link="Guide\%(Filename).png" />
+    <!-- What the About window shows, where there is such a file. -->
+    <EmbeddedResource Include="..\..\CONTRIBUTORS.md" LogicalName="CONTRIBUTORS.md" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="LICENSE" Condition="Exists('..\..\LICENSE')" />
+  </ItemGroup>
+
+  <Import Project="Components.targets" />
+</Project>

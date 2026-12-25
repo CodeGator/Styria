@@ -1,0 +1,55 @@
+<!-- A settings page, to try grids, cards and input controls on. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             Width="400" Height="520">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="BorderBrush" Value="#D0D0D0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Margin="20" Spacing="12">
+    <TextBlock Classes="title" Text="Settings" />
+
+    <!-- Profile: labels on the left, fields on the right -->
+    <Border Classes="card">
+      <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="110,*" RowSpacing="8">
+        <TextBlock Text="Display name" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" PlaceholderText="Your name" />
+        <TextBlock Grid.Row="1" Text="Email" VerticalAlignment="Center" />
+        <TextBox Grid.Row="1" Grid.Column="1" PlaceholderText="you@example.com" />
+        <TextBlock Grid.Row="2" Text="Language" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0">
+          <ComboBoxItem Content="English" />
+          <ComboBoxItem Content="Français" />
+          <ComboBoxItem Content="Deutsch" />
+        </ComboBox>
+      </Grid>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <CheckBox Content="Send me news" IsChecked="True" />
+        <ToggleSwitch Content="Dark mode" />
+        <StackPanel Orientation="Horizontal" Spacing="16">
+          <RadioButton GroupName="Size" Content="Compact" />
+          <RadioButton GroupName="Size" Content="Comfortable" IsChecked="True" />
+        </StackPanel>
+        <TextBlock Text="Volume" />
+        <Slider Minimum="0" Maximum="100" Value="60" />
+        <ProgressBar Value="35" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="Cancel" />
+      <Button Content="Save" Classes="accent" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

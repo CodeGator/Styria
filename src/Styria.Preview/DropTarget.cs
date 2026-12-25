@@ -1,0 +1,100 @@
+using Styria.Model;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+
+namespace Styria.Preview;
+
+/// <summary>Where something dragged would go.</summary>
+/// <param name="ParentId">The element it would go in.</param>
+/// <param name="Index">Its place among that element's children, not counting the dragged one.</param>
+/// <param name="Mark">What to light up, in the preview's coordinates: a line in a gap, or a box.</param>
+public sealed record DropTarget(int ParentId, int Index, Rect Mark);
+
+public sealed partial class XamlPreview
+{
+    /// <summary>How close to the edge of a panel a drop goes beside it instead of in it.</summary>
+    private const double Edge = 6;
+
+    /// <summary>Where a drop at a point would go, or null if nowhere.</summary>
+    /// <param name="document">The document this preview was drawn from.</param>
+    /// <param name="point">A point of <see cref="Root"/>.</param>
+    /// <param name="dragged">The element being moved, if it is one of the document's.</param>
+    public DropTarget? DropAt(XamlDocument document, Point point, int? dragged = null)
+    {
+        if (HitTest(point) is not { } hit)
+            return null;
+
+        // Nothing can be dropped on itself or inside itself; look around it instead.
+        var id = hit.ElementId;
+        if (dragged is { } moving && IsWithin(document, id, moving))
+            id = document.Elements[moving].ParentId ?? 0;
+
+        int? below = null;
+        for (int? current = id; current is { } candidate; current = document.Elements[candidate].ParentId)
+        {
+            var element = document.Elements[candidate];
+            var control = ControlFor(candidate);
+            if (control is not null && HasRoom(document, element, dragged)
+                && !(below is null && IsAtEdge(document, element, control, point, dragged)))
+                return Into(document, element, control, point, dragged);
+            below = candidate;
+        }
+
+        return null;
+    }
+
+    private static bool IsWithin(XamlDocument document, int id, int ancestor)
+    {
+        for (int? current = id; current is { } step; current = document.Elements[step].ParentId)
+        {
+            if (step == ancestor)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether a point is on the rim of a panel which sits in another that would take it.</summary>
+    private bool IsAtEdge(XamlDocument document, XamlElement element, Control control, Point point, int? dragged)
+    {
+        if (element.ParentId is not { } parent || !HasRoom(document, document.Elements[parent], dragged)
+            || Bounds(control) is not { } bounds)
+            return false;
+        var across = ControlFor(parent) is StackPanel { Orientation: Orientation.Horizontal };
+        var (at, from, to) = across ? (point.X, bounds.Left, bounds.Right) : (point.Y, bounds.Top, bounds.Bottom);
+        return at - from < Edge || to - at < Edge;
+    }
+
+    private DropTarget Into(XamlDocument document, XamlElement element, Control control, Point point, int? dragged)
+    {
+        var children = document.Elements.Where(e => e.ParentId == element.Id && e.Id != dragged).ToList();
+        var box = Bounds(control) ?? default;
+        var placed = children
+            .Select((child, index) => (index, bounds: ControlFor(child.Id) is { IsVisible: true } c ? Bounds(c) : null))
+            .Where(c => c.bounds is not null)
+            .Select(c => (c.index, bounds: c.bounds!.Value))
+            .ToList();
+        if (placed.Count == 0)
+            return new DropTarget(element.Id, children.Count, box);
+
+        // In a row or column the gaps are places; elsewhere a new control just goes last.
+        if (control is not StackPanel stack)
+            return new DropTarget(element.Id, children.Count, box);
+        var across = stack.Orientation == Orientation.Horizontal;
+
+        var next = placed.FindIndex(c => across ? point.X < c.bounds.Center.X : point.Y < c.bounds.Center.Y);
+        var index = next < 0 ? children.Count : placed[next].index;
+        var half = stack.Spacing / 2;
+        var gap = next < 0
+            ? (across ? placed[^1].bounds.Right : placed[^1].bounds.Bottom) + half
+            : (across ? placed[next].bounds.Left : placed[next].bounds.Top) - half;
+        var mark = across
+            ? new Rect(gap - 1.5, box.Top, 3, box.Height)
+            : new Rect(box.Left, gap - 1.5, box.Width, 3);
+        return new DropTarget(element.Id, index, mark);
+    }
+
+    private Rect? Bounds(Control control) =>
+        control.TranslatePoint(default, Root) is { } corner ? new Rect(corner, control.Bounds.Size) : null;
+}

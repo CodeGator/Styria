@@ -1,0 +1,67 @@
+using Styria.Code;
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Media;
+
+namespace Styria.App;
+
+/// <summary>Every error there is to know of, listed in one place.</summary>
+public sealed partial class MainWindow
+{
+    private readonly ListBox _problems = new();
+    private IReadOnlyList<BuildError> _buildElsewhere = [];
+
+    public sealed record Problem(string File, int Line, int Column, string Message)
+    {
+        public override string ToString() =>
+            File.Length == 0 ? Message : $"{Path.GetFileName(File)}, line {Line}: {Message}";
+    }
+
+    private void SetUpProblems()
+    {
+        _problems.ItemTemplate = new FuncDataTemplate<Problem>((problem, _) => new TextBlock
+        {
+            Text = problem?.ToString(),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        _problems.DoubleTapped += (_, _) =>
+        {
+            if (_problems.SelectedItem is Problem problem)
+                GoTo(problem);
+        };
+    }
+
+    public IReadOnlyList<Problem> Problems { get; private set; } = [];
+
+    private void ShowProblems()
+    {
+        List<Problem> found = [];
+        if (_path is not null && _document is not null)
+        {
+            found.AddRange(_xaml.Errors.Select(e => new Problem(_path, e.Line, e.Column, e.Message)));
+            found.AddRange(_csharp.Errors.Select(e => new Problem(CodePath, e.Line, e.Column, e.Message)));
+        }
+
+        found.AddRange(_buildElsewhere.Select(e => new Problem(e.File ?? "", e.Line, e.Column, e.Message)));
+        if (!found.SequenceEqual(Problems))
+            _problems.ItemsSource = Problems = found;
+        _errorText.Text = _document is null ? ""
+            : found.Count switch { 0 => "No errors", 1 => "1 error", var n => $"{n} errors" };
+    }
+
+    /// <summary>Shows where a problem is, if it is in a file that is open here.</summary>
+    public void GoTo(Problem problem)
+    {
+        var editor = problem.File.Equals(_path, StringComparison.OrdinalIgnoreCase) ? _xaml
+            : _path is not null && problem.File.Equals(CodePath, StringComparison.OrdinalIgnoreCase) ? _csharp
+            : null;
+        if (editor is null)
+        {
+            _status.Text = problem.File.Length == 0 ? problem.Message : $"That is in {problem.File}, which isn't open here.";
+            return;
+        }
+
+        _views.SelectedIndex = editor == _xaml ? 2 : 3;
+        editor.GoTo(problem.Line, problem.Column);
+    }
+}

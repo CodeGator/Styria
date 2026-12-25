@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- Avalonia's help text, for the property grid's descriptions. -->
+    <CopyDocumentationFilesFromPackages>true</CopyDocumentationFilesFromPackages>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Styria.Preview\Styria.Preview.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\samples\sign-in.axaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Built for the tests to load, not referenced. -->
+    <ProjectReference Include="..\..\samples\Notes\Notes.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\Styria.PropertyGrid\Styria.PropertyGrid.csproj" />
+    <ProjectReference Include="..\..\src\Styria.Code\Styria.Code.csproj" />
+    <ProjectReference Include="..\..\src\Styria.App\Styria.App.csproj" />
+  </ItemGroup>
+
+</Project>

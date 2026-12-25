@@ -1,0 +1,583 @@
+using System.Diagnostics;
+using System.Text;
+using System.Xml;
+using Styria.Code;
+using Styria.Model;
+using Styria.Preview;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+
+namespace Styria.App;
+
+/// <summary>The XAML and C# as they are being edited, and getting them to and from disk.</summary>
+public sealed partial class MainWindow
+{
+    private const int MaxCodeBytes = 4 * 1024 * 1024;
+
+    private readonly DispatcherTimer _xamlTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _codeTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+
+    /// <summary>XAML as typed while it can't be drawn; the design stays at the last that could.</summary>
+    private string? _draft;
+
+    /// <summary>Whether the last change was typed, so that a run of typing is undone as one.</summary>
+    private bool _typing;
+
+    private string? _codeText;
+    private byte[] _codeSaved = [];
+    private bool _codeHasMark;
+
+    private string? ClassName =>
+        _document?.Elements[0].Attributes.FirstOrDefault(a => a.Name.EndsWith(":Class", StringComparison.Ordinal))?.Value;
+
+    private string CodePath => _path + ".cs";
+
+    private bool XamlDirty => _document is not null
+        && !_document.Encode(_draft ?? _document.Text).AsSpan().SequenceEqual(_saved);
+
+    private bool CodeDirty => _codeText is not null && !EncodeCode(_codeText).AsSpan().SequenceEqual(_codeSaved);
+
+    private bool Dirty => XamlDirty || CodeDirty;
+
+    private void SetUpEditors()
+    {
+        _xamlTimer.Tick += (_, _) => ApplyTyping();
+        _codeTimer.Tick += (_, _) => ApplyTyping();
+        _xaml.Edited += () =>
+        {
+            ForgetXamlBuildErrors();
+            _xamlTimer.Stop();
+            _xamlTimer.Start();
+        };
+        _csharp.Edited += () =>
+        {
+            _codeText = _csharp.Text;
+            _buildCode = [];
+            _codeTimer.Stop();
+            _codeTimer.Start();
+            ShowTitle();
+        };
+        _xaml.Clicked += SelectAt;
+        _xaml.SuggestWith((text, offset, _) => Task.FromResult(XamlPreview.Suggest(text, offset,
+            types => _class?.HandlersFor(types) ?? [])), "<\"'.{/");
+        _csharp.SuggestWith(SuggestCode, "._");
+
+        var open = new Button { Content = "Open in editor", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 4) };
+        open.Click += (_, _) => OpenInEditor();
+        DockPanel.SetDock(open, Avalonia.Controls.Dock.Top);
+        _code.Children.Add(open);
+        _code.Children.Add(_csharp);
+    }
+
+    /// <summary>Takes in what has been typed now, without waiting for a pause.</summary>
+    public void ApplyTyping()
+    {
+        if (_codeTimer.IsEnabled)
+        {
+            _codeTimer.Stop();
+            MarkCodeErrors();
+        }
+
+        if (!_xamlTimer.IsEnabled)
+            return;
+        _xamlTimer.Stop();
+        ApplyXaml(_xaml.Text);
+    }
+
+    private void ApplyXaml(string text)
+    {
+        if (_document is null)
+            return;
+        if (text == _document.Text)
+        {
+            _draft = null;
+            ShowXamlError([]);
+            return;
+        }
+
+        try
+        {
+            var bytes = _document.Encode(text);
+            var document = XamlDocument.FromBytes(bytes);
+            var preview = XamlPreview.Load(document, _project, _path);
+            if (!_typing)
+            {
+                _undo.Add((_document.ToBytes(), _selected));
+                if (_undo.Count > MaxUndo)
+                    _undo.RemoveAt(0);
+            }
+
+            _typing = true;
+            _redo.Clear();
+            _draft = null;
+            var selected = _selected is { } id && id < document.Elements.Count
+                && document.Elements[id].Name == _document.Elements[id].Name ? _selected : null;
+            ShowXamlError([]);
+            Show(document, preview, selected);
+            _status.Text = "Applied your XAML. Not saved.";
+            // A file that opened broken has only now said what its class is.
+            if (_codeText is null)
+                CheckCode();
+        }
+        catch (Exception e)
+        {
+            _draft = text;
+            ShowXamlError([Locate(e, text)]);
+            _status.Text = "The XAML has an error. The design shows the last version that worked.";
+        }
+    }
+
+    /// <summary>Where in the text an error is, as far as the exception says.</summary>
+    private static EditorError Locate(Exception error, string text)
+    {
+        for (var e = error; e is not null; e = e.InnerException)
+        {
+            var line = e is XmlException xml ? xml.LineNumber : e.GetType().GetProperty("LineNumber")?.GetValue(e) as int?;
+            if (line is > 0)
+            {
+                var column = e is XmlException at ? at.LinePosition : e.GetType().GetProperty("LinePosition")?.GetValue(e) as int?;
+                return new EditorError(line.Value, column ?? 1, e.Message);
+            }
+        }
+
+        // Ask the XML reader, which says where.
+        try
+        {
+            using var reader = XmlReader.Create(new StringReader(text), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            while (reader.Read())
+            {
+            }
+        }
+        catch (XmlException e)
+        {
+            return new EditorError(Math.Max(1, e.LineNumber), Math.Max(1, e.LinePosition), e.Message);
+        }
+
+        return new EditorError(1, 1, error.Message);
+    }
+
+    private void ShowXamlError(IReadOnlyList<EditorError> errors)
+    {
+        var all = With(errors, _buildXaml);
+        _xaml.SetErrors(all);
+        Mark(_xamlTab, all.Count > 0);
+        EnablePanes();
+        ShowTitle();
+    }
+
+    private static void Mark(Avalonia.Controls.Primitives.TabStripItem tab, bool wrong)
+    {
+        if (wrong)
+            tab.Foreground = Brushes.Red;
+        else
+            tab.ClearValue(Avalonia.Controls.Primitives.TemplatedControl.ForegroundProperty);
+    }
+
+    /// <summary>What edits the design rests while it is tried, or while the XAML is broken.</summary>
+    private void EnablePanes()
+    {
+        foreach (var pane in _editing)
+            pane.IsEnabled = !Trying && _draft is null;
+        _overlay.IsEnabled = _draft is null;
+        UpdateButtons();
+    }
+
+    /// <summary>A change to the design would overwrite what has been typed but can't be drawn.</summary>
+    private bool Blocked()
+    {
+        ApplyTyping();
+        if (_draft is null)
+            return false;
+        _status.Text = "Fix the XAML error first.";
+        return true;
+    }
+
+    private void ShowXaml()
+    {
+        if (_document is null)
+            return;
+        // Never over what is being typed.
+        if (!_xamlTimer.IsEnabled && _draft is null)
+        {
+            _xaml.SetText(_document.Text);
+            var element = _selected is { } id ? _document.Elements[id] : null;
+            _xaml.Highlight(element?.Start ?? 0, element?.End ?? 0);
+        }
+    }
+
+    /// <summary>Selects the innermost element at a position in the text.</summary>
+    private void SelectAt(int position)
+    {
+        if (!Trying && !_xamlTimer.IsEnabled && _draft is null
+            && _document?.Elements.LastOrDefault(e => e.Start <= position && position < e.End) is { } element
+            && element.Id != _selected)
+            Select(element.Id);
+    }
+
+    private byte[] EncodeCode(string text) =>
+        [.. _codeHasMark ? Encoding.UTF8.Preamble : [], .. new UTF8Encoding(false).GetBytes(text)];
+
+    /// <summary>The code file's bytes, if there is one that can be edited here.</summary>
+    private byte[]? CodeOnDisk()
+    {
+        if (_path is null || ClassName is null || !File.Exists(CodePath))
+            return null;
+        if (new FileInfo(CodePath).Length > MaxCodeBytes)
+            throw new InvalidDataException("The code file is too large.");
+        // The same array if the file is as it was, so that nothing is made of it again.
+        return DiskFile.Read(CodePath, _codeSaved);
+    }
+
+    private void TakeCode(byte[]? bytes)
+    {
+        if (bytes is null)
+        {
+            _codeText = null;
+            _codeSaved = [];
+            return;
+        }
+
+        var mark = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble);
+        // Refuse what isn't UTF-8 rather than spoil it on saving.
+        var text = new UTF8Encoding(false, true).GetString(bytes.AsSpan(mark ? 3 : 0));
+        (_codeHasMark, _codeSaved, _codeText) = (mark, bytes, text);
+        _csharp.SetText(text);
+    }
+
+    private bool CodeChangedOnDisk(byte[]? disk) => disk is not null && !disk.AsSpan().SequenceEqual(_codeSaved);
+
+    /// <summary>Takes in the code file, and reports what that changes.</summary>
+    public void CheckCode()
+    {
+        try
+        {
+            var disk = CodeOnDisk();
+            if (CodeDirty && CodeChangedOnDisk(disk))
+                Ask($"{Path.GetFileName(CodePath)} has changed on disk, and you have unsaved changes.");
+            else if (!CodeDirty && (disk is null || CodeChangedOnDisk(disk)))
+                TakeCode(disk);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or DecoderFallbackException)
+        {
+            _status.Text = e.Message;
+        }
+
+        LoadCodeHelp();
+        MarkCodeErrors();
+        ScanCode();
+        ShowMissing();
+        ShowProperties();
+        RefreshCode();
+        ShowTitle();
+    }
+
+    private ClassCode? ScanCode()
+    {
+        try
+        {
+            _class = _codeText is not null && ClassName is { } name ? ClassCode.Read(CodePath, name, _codeText) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _class = null;
+            _status.Text = e.Message;
+        }
+
+        return _class;
+    }
+
+    /// <summary>
+    /// Takes in a change made outside: at once if there is nothing of ours to lose, otherwise
+    /// by asking.
+    /// </summary>
+    public void CheckDisk()
+    {
+        ApplyTyping();
+        try
+        {
+            if (ChangedOnDisk() is null)
+                _conflict.IsVisible = false;
+            else if (XamlDirty)
+                Ask($"{Path.GetFileName(_path)} has changed on disk, and you have unsaved changes.");
+            else
+                Reload();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            // An editor may still be writing it; the next look, or saving, will try again.
+            _status.Text = e.Message;
+        }
+
+        CheckCode();
+    }
+
+    /// <summary>Takes the files as they are on disk. Undo brings back what was here before.</summary>
+    public void Reload()
+    {
+        if (_document is null || _path is null)
+            return;
+        try
+        {
+            var code = CodeOnDisk();
+            if (CodeChangedOnDisk(code))
+                TakeCode(code);
+            if (ChangedOnDisk() is not { } bytes)
+            {
+                _conflict.IsVisible = false;
+                ShowTitle();
+                return;
+            }
+
+            var document = XamlDocument.FromBytes(bytes);
+            var preview = XamlPreview.Load(document, _project, _path);
+            _xamlTimer.Stop();
+            _draft = null;
+            _typing = false;
+            _undo.Add((_document.ToBytes(), _selected));
+            _redo.Clear();
+            _saved = bytes;
+            _conflict.IsVisible = false;
+            // Keep the selection if that place still holds the same kind of element.
+            var selected = _selected is { } id && id < document.Elements.Count
+                && document.Elements[id].Name == _document.Elements[id].Name ? _selected : null;
+            ShowXamlError([]);
+            _xaml.SetText(document.Text);
+            Show(document, preview, selected);
+            if (Trying)
+                _trial.Show(document, _project, _path);
+            _status.Text = "Reloaded: the file changed on disk. Undo brings back what you had.";
+        }
+        catch (Exception e)
+        {
+            CrashLog.Write(e, $"The file changed on disk but can't be loaded: {_path}");
+            Ask($"The file changed on disk but can't be loaded: {e.Message}");
+        }
+    }
+
+    /// <summary>Goes on with what is here; the next save replaces what is on disk.</summary>
+    public void KeepMine()
+    {
+        try
+        {
+            if (ChangedOnDisk() is { } bytes)
+                _saved = bytes;
+            if (CodeOnDisk() is { } code)
+                _codeSaved = code;
+            _conflict.IsVisible = false;
+            ShowTitle();
+            _status.Text = "Keeping your version. Save to replace the one on disk.";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _status.Text = e.Message;
+        }
+    }
+
+    public void Save()
+    {
+        if (_document is null || _path is null)
+            return;
+        ApplyTyping();
+        try
+        {
+            if (ChangedOnDisk() is not null)
+            {
+                Ask($"Not saved: {Path.GetFileName(_path)} has changed on disk.");
+                return;
+            }
+
+            var disk = CodeOnDisk();
+            if (CodeChangedOnDisk(disk))
+            {
+                if (CodeDirty)
+                {
+                    Ask($"Not saved: {Path.GetFileName(CodePath)} has changed on disk.");
+                    return;
+                }
+
+                TakeCode(disk);
+            }
+
+            var changed = XamlDirty || CodeDirty;
+
+            // The code first: XAML naming a method that isn't there would stop the project building.
+            if (CodeDirty)
+            {
+                var code = EncodeCode(_codeText!);
+                SafeFile.Write(CodePath, code);
+                _codeSaved = code;
+            }
+
+            var bytes = _document.Encode(_draft ?? _document.Text);
+            SafeFile.Write(_path, bytes);
+            _saved = bytes;
+            _typing = false;
+            _conflict.IsVisible = false;
+            CheckCode();
+            BackUp();
+            _status.Text = _draft is not null || _csharp.Errors.Count > 0 ? $"Saved {_path}, with errors in it." : $"Saved {_path}";
+            if (changed)
+                Build();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or DecoderFallbackException)
+        {
+            _status.Text = $"Could not save: {e.Message}";
+        }
+    }
+
+    /// <summary>The Code tab is there only when there is code to show.</summary>
+    public void RefreshCode()
+    {
+        _codeTab.IsVisible = _codeText is not null;
+        if (!_codeTab.IsVisible && _views.SelectedIndex == 3)
+            _views.SelectedIndex = 0;
+        else if (_code.IsVisible)
+            ShowCode();
+    }
+
+    /// <summary>Lights up a method: the one asked for, or else one the selected element names.</summary>
+    private void ShowCode(string? method = null)
+    {
+        if (_codeText is null)
+            return;
+        _csharp.SetText(_codeText);
+        try
+        {
+            var code = ReadCode();
+            var values = method is not null ? [method]
+                : _selected is { } id ? _document!.Elements[id].Attributes.Select(a => a.Value) : [];
+            var span = values.Select(code.SpanOf).FirstOrDefault(found => found is not null);
+            _csharp.Highlight(span?.Start ?? 0, span?.End ?? 0);
+        }
+        catch (InvalidDataException)
+        {
+            // Its errors are already marked.
+            _csharp.Highlight(0, 0);
+        }
+    }
+
+    private void SetCode(string text)
+    {
+        _codeText = text;
+        _csharp.SetText(text);
+        MarkCodeErrors();
+    }
+
+    /// <summary>
+    /// Whether the system may be asked to open a file for editing. It opens a file as its type is
+    /// set to be opened, which for a type that runs is running it.
+    /// </summary>
+    internal static bool IsEditable(string path) =>
+        Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase) && File.Exists(path)
+        && (File.GetAttributes(path) & FileAttributes.Directory) == 0;
+
+    private void OpenInEditor()
+    {
+        if (!IsEditable(CodePath))
+        {
+            _status.Text = $"{Path.GetFileName(CodePath)} is not a C# file that exists, so it is not opened.";
+            return;
+        }
+
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo(CodePath) { UseShellExecute = true });
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
+        {
+            _status.Text = e.Message;
+        }
+    }
+
+    /// <summary>The code as it is being edited.</summary>
+    private CodeBehind ReadCode()
+    {
+        if (_codeText is null || ClassName is not { } name)
+            throw new InvalidDataException("This file has no code-behind: it needs x:Class and a .axaml.cs file.");
+        return CodeBehind.FromBytes(EncodeCode(_codeText), name);
+    }
+
+    /// <summary>Names an event's handler, writing it into the code if there is no such method.</summary>
+    public void Handle(int id, string eventName, string method)
+    {
+        if (_document is null || Blocked()
+            || XamlPreview.EventsOf(_document, id).FirstOrDefault(e => e.Name == eventName) is not { } info)
+            return;
+        method = method.Trim();
+        if (method.Length == 0)
+        {
+            // Only the XAML lets go; the method is left, as it may hold work.
+            Reset(id, eventName);
+            return;
+        }
+
+        try
+        {
+            var code = ReadCode();
+            var all = ScanCode();
+            if (code.Has(method) || all?.Members.Contains(method) == true)
+            {
+                if (!(all?.HandlersFor(info.ArgsTypes) ?? code.HandlersFor(info.ArgsTypes)).Contains(method))
+                    throw new InvalidDataException($"{method} exists but can't handle {eventName}.");
+            }
+            else
+            {
+                code.Add(new Handler(method, info.ArgsNamespace, info.ArgsType));
+                SetCode(code.Text);
+                ScanCode();
+            }
+
+            Change(id, eventName, method);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _status.Text = e.Message;
+            ShowProperties();
+        }
+    }
+
+    /// <summary>A double-click: makes a handler if there is none, and shows it in the code.</summary>
+    public void Activate(int id, string eventName)
+    {
+        if (_document is null || Blocked())
+            return;
+        var element = _document.Elements[id];
+        var method = element.Attributes.FirstOrDefault(a => a.Name == eventName)?.Value;
+        try
+        {
+            if (method is null)
+            {
+                var code = ReadCode();
+                var owner = element.Attributes.FirstOrDefault(a => a.Name is "Name" or "x:Name")?.Value
+                    ?? element.LocalName;
+                var name = $"{owner}_{eventName}";
+                var all = ScanCode();
+                for (var i = 1; code.Has(name) || all?.Members.Contains(name) == true; i++)
+                    name = $"{owner}_{eventName}{i}";
+                Handle(id, eventName, name);
+                if (!ReadCode().Has(name))
+                    return;
+                method = name;
+            }
+            else if (ReadCode().LineOf(method) is null)
+            {
+                var found = ScanCode()?.Methods.FirstOrDefault(m => m.Name == method);
+                _status.Text = found is null
+                    ? $"{method} isn't in the code."
+                    : $"{method} is in {Path.GetFileName(found.File)}.";
+                ShowMissing();
+                return;
+            }
+
+            _views.SelectedIndex = 3;
+            ShowCode(method);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _status.Text = e.Message;
+        }
+    }
+}
