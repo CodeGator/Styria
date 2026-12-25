@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Styria.App/Styria.App.csproj" />
+    <Project Path="src/Styria.Code/Styria.Code.csproj" />
+    <Project Path="src/Styria.Model/Styria.Model.csproj" />
+    <Project Path="src/Styria.Preview/Styria.Preview.csproj" />
+    <Project Path="src/Styria.PropertyGrid/Styria.PropertyGrid.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Styria.Tests/Styria.Tests.csproj" />
+  </Folder>
+</Solution>
