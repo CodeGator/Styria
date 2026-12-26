@@ -37,8 +37,9 @@ if one doesn't fit, say so rather than improvising.
    that folder once the check has passed.
 5. **Signing stop (the one place to stop and ask).** Installed copies install an update only if
    `SHA256SUMS.txt` carries the owner's minisign signature, and only the owner has the key's
-   passphrase. Tell the owner to run `powershell -ExecutionPolicy Bypass -File ./tools/sign-release.ps1`
-   in a terminal at the repo root (it checks the draft's files against `SHA256SUMS.txt`, asks for
+   passphrase. **Open a terminal for them at the repo root** (`Start-Process powershell.exe -WorkingDirectory
+   <repo> -ArgumentList '-NoExit'`), then tell the owner to run
+   `powershell -ExecutionPolicy Bypass -File ./tools/sign-release.ps1` in it (it checks the draft's files against `SHA256SUMS.txt`, asks for
    the passphrase, signs, checks the signature against the key in the repo and uploads
    `SHA256SUMS.txt.minisig`), and wait. Then check `gh release view v<version> --json assets` lists
    `SHA256SUMS.txt.minisig`. Never ask for the passphrase, read the secret key, copy
