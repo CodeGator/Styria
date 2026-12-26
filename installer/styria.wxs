@@ -1,0 +1,79 @@
+<!--
+  Styria Windows installer (WiX Toolset v5).
+  Built by tools/build-installer.ps1, which passes Version, BinDir, IconFile and Manufacturer.
+
+  UpgradeCode must never change: it is how Windows recognises a newer Styria as an upgrade of an
+  installed one.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Styria"
+           Manufacturer="$(var.Manufacturer)"
+           Version="$(var.Version)"
+           UpgradeCode="7B3F2A64-5D1E-4C8A-9E07-3A6D84C1B5F2"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Styria is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="styria.ico" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="styria.ico" />
+
+    <!-- The screens: welcome, folder, confirm. WiX's set also has a license page, which is stepped
+         over: the license asks nobody to accept it in order to install. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg"
+               Order="5" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg"
+               Order="5" />
+    </UI>
+
+    <!-- A newer version goes where the installed one is: the folder is written to the registry
+         and read back here, unless one is given on the command line. -->
+    <Property Id="PREVIOUSFOLDER" Secure="yes">
+      <RegistrySearch Id="PreviousFolder" Root="HKLM" Key="Software\CodeGator\Styria"
+                      Name="InstallFolder" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSFOLDER]" After="AppSearch"
+                 Sequence="both" Condition="PREVIOUSFOLDER AND NOT INSTALLFOLDER" />
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+
+    <!-- The whole published folder: Styria is self-contained, so it is the program and the .NET
+         it runs on. -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Styria">
+        <Component Id="InstallFolderValue" Guid="3E8C1F5A-62B4-4D97-A1C0-9F2E7B4D6A18">
+          <RegistryValue Root="HKLM" Key="Software\CodeGator\Styria" Name="InstallFolder"
+                         Type="string" Value="[INSTALLFOLDER]" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <!-- The Start-menu shortcut, in its own component, tracked by a per-user registry value (the
+         pattern Windows Installer validation expects). -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="Styria"
+                  Description="Visual designer for Avalonia forms"
+                  Target="[INSTALLFOLDER]Styria.App.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="styria.ico" />
+        <RegistryValue Root="HKCU" Key="Software\Styria" Name="StartMenuShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <ComponentGroup Id="ProgramFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.BinDir)\**" />
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="Styria">
+      <ComponentGroupRef Id="ProgramFiles" />
+      <ComponentRef Id="InstallFolderValue" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>

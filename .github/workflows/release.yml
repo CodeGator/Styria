@@ -1,5 +1,5 @@
 # Builds and tests Styria, then packages it (Windows x64, self-contained, not Authenticode-signed)
-# with its checksums. On the release branch it also drafts the GitHub release; publishing it is
+# as an installer and a portable zip, with their checksums. On the release branch it also drafts the GitHub release; publishing it is
 # done by hand (CLAUDE.md, "Release to GitHub").
 name: Release
 
@@ -48,22 +48,38 @@ jobs:
       - name: Test
         run: dotnet test Styria.slnx --no-build
 
+      - name: Install WiX
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+
+      # Publishes the program to dist/publish, then builds the installer from it.
+      - name: Build the installer
+        shell: pwsh
+        run: ./tools/build-installer.ps1
+
       - name: Package
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $name = "Styria-$env:VERSION-win-x64"
+          $name = "Styria-$env:VERSION-x64"
           $output = (New-Item -ItemType Directory -Force dist/release).FullName
-          dotnet publish src/Styria.App --configuration Release --runtime win-x64 --self-contained --output dist/app
-          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed." }
 
-          $zip = Join-Path $output "$name.zip"
-          Compress-Archive -Path dist/app/* -DestinationPath $zip -Force
+          # An MSI version is numbers only, so the build script's file name has no "-rc.1" or
+          # the like. The release file's name has it.
+          $built = "dist/installer/Styria-$($env:VERSION -replace '[-+].*$')-x64.msi"
+          $msi = Join-Path $output "$name.msi"
+          Copy-Item -LiteralPath $built -Destination $msi
+
+          $zip = Join-Path $output "$name-portable.zip"
+          Compress-Archive -Path dist/publish/* -DestinationPath $zip -Force
 
           # sha256sum's format: lower-case hash, two spaces, bare name, LF.
-          $sums = "{0}  {1}`n" -f (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $zip -Leaf)
-          [IO.File]::WriteAllText((Join-Path $output 'SHA256SUMS.txt'), $sums)
+          $sums = foreach ($file in $msi, $zip) {
+              "{0}  {1}`n" -f (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $file -Leaf)
+          }
+          [IO.File]::WriteAllText((Join-Path $output 'SHA256SUMS.txt'), ($sums -join ''))
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -97,7 +113,7 @@ jobs:
           title="Styria $tag"
           prerelease=false
           if [[ $VERSION == *-* ]]; then prerelease=true; fi
-          files=(*.zip SHA256SUMS.txt)
+          files=(*.msi *.zip SHA256SUMS.txt)
           refuse() {
             echo "::error::$1 A published release is never changed: raise the version in Directory.Build.props."
             exit 1

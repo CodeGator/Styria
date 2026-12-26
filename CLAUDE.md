@@ -31,8 +31,8 @@ doesn't fit, say so rather than improvising.
    the work is on `main`: skip the merge and push `main`, then `main:release`.) If GitHub's rules
    refuse a push to `main` or `release`, say so and stop; don't work around them.
 3. **Wait for both workflows** (`gh run list`, `gh run watch <id>`): **Release**, which builds,
-   tests, packages and drafts `Styria v<version>`, and **Check** on `main`. Look at both.
-4. **Check the draft's assets and checksums** (`Styria-<version>-win-x64.zip` and
+   tests, builds the installer and the portable zip, and drafts `Styria v<version>`, and **Check** on `main`. Look at both.
+4. **Check the draft's assets and checksums** (`Styria-<version>-x64.msi`, `Styria-<version>-x64-portable.zip` and
    `SHA256SUMS.txt`): download them into a new, empty folder in the system temp folder, and run `sha256sum -c SHA256SUMS.txt` there. Don't run what was downloaded; delete
    that folder once the check has passed.
 5. **Publish it:** `gh release edit v<version> --draft=false --latest`. Check the tag

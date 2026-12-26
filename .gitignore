@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Release builds: the published program and the installer (tools/build-installer.ps1)
+dist/
