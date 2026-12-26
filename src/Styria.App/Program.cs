@@ -52,6 +52,21 @@ public sealed class DesignerApp : Application
                 UpdateInstall.Tidy();
             }
 
+            // A picture of the window for the documents: Styria --screenshot <png> <view> <file> [element].
+            if (desktop.Args is ["--screenshot", var picture, var view, var form, ..] shot)
+            {
+                Preferences.Apply(AppTheme.Light);
+                var window = new MainWindow(form, Path.Combine(Path.GetTempPath(), "styria-screenshot", "layout.json")) { Width = 1200, Height = 760 };
+                window.Opened += async (_, _) =>
+                {
+                    await window.SaveScreenshot(picture, view, shot.Length > 4 ? shot[4] : null);
+                    desktop.Shutdown();
+                };
+                desktop.MainWindow = window;
+                base.OnFrameworkInitializationCompleted();
+                return;
+            }
+
             desktop.MainWindow = new MainWindow(path, layout)
             {
                 TourAtStart = desktop.Args is not { Length: > 0 },
