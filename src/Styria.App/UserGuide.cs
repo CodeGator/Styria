@@ -124,6 +124,7 @@ public static class UserGuide
         new("Files and saving",
         [
             "A dot in the title marks unsaved changes. Closing, or opening another file, asks whether to save them. Save writes both the XAML and the code-behind, and then builds the project in the background; the build's errors are marked in the editors.",
+            "The welcome tour dims the window and points at one part at a time, with a card that says what it is for. Use Next and Back, or the arrow keys and Enter; Esc leaves. It opens a small example form, which is deleted when the tour ends, and the form you had open comes back. It starts by itself the first time Styria runs. To see it again, choose Help > Welcome tour, or open File > Preferences…, where you can also choose to have it shown the next time Styria starts, or show it now.",
             "File > Preferences… (or the gear on the toolbar) chooses the theme of the designer itself: light, dark, or the same as the system. It is tried as soon as it is picked, kept when you press OK, and undone by Cancel. It doesn't change a form's own theme, which the Preview theme list shows.",
             "File > Save As… writes a copy under a new name, with its class renamed to match, and goes on with the copy.",
             "If a file changes outside the designer, it is reloaded. If you have unsaved changes too, you are asked which to keep.",

@@ -24,6 +24,7 @@ public sealed class Preferences
     private const long MaxFileBytes = 1 << 16;
     private static readonly JsonSerializerOptions Json = new() { Converters = { new JsonStringEnumConverter() } };
     private readonly string? _file;
+    private bool? _tourSeen;
 
     /// <summary>The user's own preferences; tests put some of theirs here.</summary>
     public static Preferences Default { get; set; } = new(Path.Combine(
@@ -41,17 +42,29 @@ public sealed class Preferences
                 && Enum.IsDefined(saved.Theme))
             {
                 Theme = saved.Theme;
+                _tourSeen = saved.TourSeen;
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             // Preferences that can't be read are the usual ones.
             Theme = AppTheme.System;
+            _tourSeen = null;
         }
     }
 
     /// <summary>The theme the designer wears.</summary>
     public AppTheme Theme { get; set; }
+
+    /// <summary>Whether the welcome tour has been shown, so that it isn't again unasked.</summary>
+    public bool TourSeen
+    {
+        get => _tourSeen ?? false;
+        set => _tourSeen = value;
+    }
+
+    /// <summary>Whether the user, or the program, has ever said if the tour has been seen.</summary>
+    public bool TourRecorded => _tourSeen is not null;
 
     /// <summary>Has the application wear a theme.</summary>
     /// <param name="theme">The theme to wear.</param>
@@ -76,8 +89,8 @@ public sealed class Preferences
         if (_file is null)
             return;
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_file))!);
-        SafeFile.Write(_file, JsonSerializer.SerializeToUtf8Bytes(new Saved(Theme), Json));
+        SafeFile.Write(_file, JsonSerializer.SerializeToUtf8Bytes(new Saved(Theme, _tourSeen), Json));
     }
 
-    private sealed record Saved(AppTheme Theme);
+    private sealed record Saved(AppTheme Theme, bool? TourSeen);
 }

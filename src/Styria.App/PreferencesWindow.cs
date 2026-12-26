@@ -15,7 +15,11 @@ public sealed class PreferencesWindow : Window
     private readonly Preferences _preferences;
     private readonly AppTheme _was;
     private readonly ComboBox _theme = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly CheckBox _tour = new() { Content = "Show the welcome tour when Styria starts" };
     private readonly TextBlock _problem = new() { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
+
+    /// <summary>Whether the user asked to see the welcome tour now; the window has closed, and the caller starts it.</summary>
+    public bool TourRequested { get; private set; }
 
     /// <summary>Makes the window.</summary>
     /// <param name="preferences">The preferences to show and change, or null for the user's own.</param>
@@ -31,6 +35,7 @@ public sealed class PreferencesWindow : Window
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
+        _tour.IsChecked = !_preferences.TourSeen;
         _theme.ItemsSource = Themes.Select(t => t.Name).ToList();
         _theme.SelectedIndex = Array.FindIndex(Themes, t => t.Theme == _was);
         // The theme is tried at once, so that the user sees it; Cancel puts it back.
@@ -48,11 +53,26 @@ public sealed class PreferencesWindow : Window
             Children = { ok, cancel },
         };
         var label = new TextBlock { Text = "Theme", FontWeight = FontWeight.SemiBold };
+        var tourHeading = new TextBlock { Text = "Welcome tour", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 0) };
+        var tourText = new TextBlock
+        {
+            Text = "A short walk through the main parts of the window, on a small example. It is shown the first time Styria starts.",
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.6,
+        };
+        var tourNow = new Button { Content = "Show the welcome tour now" };
+        ToolTip.SetTip(tourNow, "Closes the open form, after asking about unsaved changes");
+        tourNow.Click += (_, _) =>
+        {
+            // The dialog goes away, as when it is cancelled, and the window that opened it starts the tour.
+            TourRequested = true;
+            Close();
+        };
         Content = new StackPanel
         {
             Margin = new Thickness(16),
             Spacing = 12,
-            Children = { label, _theme, _problem, buttons },
+            Children = { label, _theme, tourHeading, tourText, _tour, tourNow, _problem, buttons },
         };
         KeyDown += (_, e) =>
         {
@@ -68,6 +88,7 @@ public sealed class PreferencesWindow : Window
     private void Accept()
     {
         _preferences.Theme = Chosen;
+        _preferences.TourSeen = _tour.IsChecked != true;
         try
         {
             _preferences.Save();

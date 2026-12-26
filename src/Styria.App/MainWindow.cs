@@ -207,13 +207,19 @@ public sealed partial class MainWindow : Window
         DockPanel.SetDock(_conflict, Avalonia.Controls.Dock.Top);
         DockPanel.SetDock(_trust, Avalonia.Controls.Dock.Top);
         DockPanel.SetDock(_lost, Avalonia.Controls.Dock.Top);
-        Content = new DockPanel { Children = { menu, bar, statusBar, _trust, _conflict, _lost, body } };
+        Content = new Grid
+        {
+            Children = { new DockPanel { Children = { menu, bar, statusBar, _trust, _conflict, _lost, body } }, _tour },
+        };
+        _menuBar = menu;
+        _toolbar = bar;
 
         if (path is not null)
             Open(path);
         else
             _status.Text = "Open an .axaml file. Drawing one runs its project's code once you trust the project, so trust only projects you know.";
         SetUpRecovery();
+        SetUpTour();
     }
 
     /// <summary>The title says which file is open, with a dot while it has unsaved changes.</summary>
