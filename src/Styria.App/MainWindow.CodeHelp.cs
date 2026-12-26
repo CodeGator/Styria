@@ -5,7 +5,7 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>This class gives C# suggestions and compile errors, once the project is read.</summary>
+// C# suggestions and compile errors, once the project is read.
 public sealed partial class MainWindow
 {
     private CodeHelp? _help;

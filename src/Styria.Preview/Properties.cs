@@ -34,6 +34,7 @@ public sealed record PropertyInfoItem(
     string Name, string Group, PropertyEditor Editor, IReadOnlyList<string> Choices, string? Current,
     string TypeName, string? Description);
 
+// The properties that can be set on an element, and the editors that suit them.
 public sealed partial class XamlPreview
 {
     private static readonly string[] Common =

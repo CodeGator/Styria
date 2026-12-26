@@ -7,8 +7,7 @@ using Avalonia.Input.Platform;
 
 namespace Styria.App;
 
-/// <summary>This class copies, cuts, pastes, and duplicates controls.</summary>
-/// <remarks>It also nudges them with the arrow keys.</remarks>
+// Copying, cutting, pasting, and duplicating controls, and nudging them with the arrow keys.
 public sealed partial class MainWindow
 {
     /// <summary>This field holds what was last copied, and the prefixes its file declared.</summary>

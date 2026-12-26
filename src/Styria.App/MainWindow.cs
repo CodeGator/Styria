@@ -16,6 +16,10 @@ using Avalonia.VisualTree;
 
 namespace Styria.App;
 
+/// <summary>This class is the main window of the designer.</summary>
+/// <remarks>
+/// It is split over several files, one for each concern: editing, selection, docking, running, and so on.
+/// </remarks>
 public sealed partial class MainWindow : Window
 {
     private readonly TreeView _tree = new();

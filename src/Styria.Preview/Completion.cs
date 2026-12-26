@@ -18,6 +18,7 @@ public sealed record Suggestion(string Text, string Insert, int CaretBack = 0, s
 /// <remarks>It replaces the text from the start up to the caret.</remarks>
 public sealed record Suggestions(int Start, IReadOnlyList<Suggestion> Items);
 
+// Suggestions for what could be typed in XAML.
 public sealed partial class XamlPreview
 {
     private static readonly string[] MarkupExtensions = ["Binding", "StaticResource", "DynamicResource"];

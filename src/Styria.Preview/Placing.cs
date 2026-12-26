@@ -6,11 +6,8 @@ using Avalonia.Layout;
 
 namespace Styria.Preview;
 
-/// <summary>This class holds the XAML for moving and resizing a control.</summary>
-/// <remarks>
-/// XAML arranges controls in panels, so where one is comes from its alignment and margin, or in a
-/// Canvas from its place there.
-/// </remarks>
+// The XAML for moving and resizing a control. Where a control is comes from its alignment and
+// margin, or in a Canvas from its place there.
 public sealed partial class XamlPreview
 {
     private const double Smallest = 4;

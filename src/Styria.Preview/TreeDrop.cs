@@ -13,6 +13,7 @@ public enum TreeZone
     After,
 }
 
+// Working out where a control dropped on a row of the tree would go.
 public sealed partial class XamlPreview
 {
     /// <summary>This method works out where something dropped on a row of the tree would go.</summary>

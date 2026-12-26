@@ -2,7 +2,7 @@ using Styria.Code;
 
 namespace Styria.App;
 
-/// <summary>This class builds the project after a save, to get the compiler's verdict.</summary>
+// Building the project after a save, to get the compiler's verdict.
 public sealed partial class MainWindow
 {
     private IReadOnlyList<EditorError> _buildXaml = [];

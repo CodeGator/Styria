@@ -12,7 +12,7 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>This class keeps the XAML and C# being edited, and gets them to and from disk.</summary>
+// The XAML and C# being edited, and getting them to and from disk.
 public sealed partial class MainWindow
 {
     private const int MaxCodeBytes = 4 * 1024 * 1024;

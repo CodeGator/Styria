@@ -5,7 +5,7 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>This class asks what to do with unsaved changes before they would be lost.</summary>
+// Asking what to do with unsaved changes before they would be lost.
 public sealed partial class MainWindow
 {
     private bool _asking;

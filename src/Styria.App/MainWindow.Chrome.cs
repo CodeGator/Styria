@@ -11,7 +11,7 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>This class builds the menu, the toolbar, and the status bar.</summary>
+// The menu, the toolbar, and the status bar.
 public sealed partial class MainWindow
 {
     private readonly Button _openButton = new();

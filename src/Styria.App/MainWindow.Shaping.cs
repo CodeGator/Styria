@@ -5,8 +5,7 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>This class resizes the selected control by its handles, and moves it.</summary>
-/// <remarks>It moves a control only where it is free to be moved.</remarks>
+// Resizing the selected control by its handles, and moving it, where it is free to be moved.
 public sealed partial class MainWindow
 {
     private const double HandleSize = 8;

@@ -11,6 +11,7 @@ namespace Styria.Preview;
 /// <param name="Mark">What to light up, in the preview's coordinates: a line in a gap, or a box.</param>
 public sealed record DropTarget(int ParentId, int Index, Rect Mark);
 
+// Working out where a dragged control would be dropped on the design.
 public sealed partial class XamlPreview
 {
     /// <summary>This constant is how close to a panel's edge a drop goes beside it instead of in it.</summary>

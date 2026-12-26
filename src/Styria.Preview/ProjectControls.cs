@@ -5,6 +5,7 @@ using Avalonia.Metadata;
 
 namespace Styria.Preview;
 
+// The controls of the project and its libraries that can be added.
 public sealed partial class XamlPreview
 {
     /// <summary>This method lists the controls that can be put on a form from the project.</summary>

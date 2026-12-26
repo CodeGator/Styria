@@ -5,7 +5,7 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>This class lists every known error in one place.</summary>
+// Every known error, listed in one place.
 public sealed partial class MainWindow
 {
     private readonly ListBox _problems = new();

@@ -12,6 +12,7 @@ namespace Styria.Preview;
 public sealed record EventInfoItem(
     string Name, string ArgsNamespace, string ArgsType, IReadOnlyList<string> ArgsTypes, string? Description);
 
+// The events of a control that a handler can be written for.
 public sealed partial class XamlPreview
 {
     /// <summary>This method lists the events of an element's type that a code-behind method can handle.</summary>

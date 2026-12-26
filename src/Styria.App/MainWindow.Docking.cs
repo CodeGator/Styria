@@ -10,7 +10,7 @@ using Dock.Model.Mvvm;
 
 namespace Styria.App;
 
-/// <summary>This class arranges the panels round the views, with the View menu.</summary>
+// The panels arranged round the views, and the View menu.
 public sealed partial class MainWindow
 {
     private readonly Factory _factory = new() { HideToolsOnClose = true, HideDocumentsOnClose = true };

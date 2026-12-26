@@ -11,8 +11,7 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>This class shows the controls that can be added, each as a picture.</summary>
-/// <remarks>Its name is in its tip.</remarks>
+// The toolbox: the controls that can be added, each shown as a picture.
 public sealed partial class MainWindow
 {
     private static readonly FontFamily Icons = new("avares://Styria.App/Assets/Phosphor.ttf#Phosphor");

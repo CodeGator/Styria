@@ -26,11 +26,8 @@ public enum Alignment
     Bottom,
 }
 
-/// <summary>This class handles several controls selected at once.</summary>
-/// <remarks>
-/// One of them leads: it has the handles, the properties shown are its own, and the others are lined up
-/// and sized by it.
-/// </remarks>
+// Several controls selected at once. One of them leads: it has the handles, the properties shown
+// are its own, and the others are lined up and sized by it.
 public sealed partial class MainWindow
 {
     private readonly List<int> _others = [];

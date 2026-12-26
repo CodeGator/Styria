@@ -2,7 +2,7 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>This class keeps unsaved work aside as it is done, and offers it back after a crash.</summary>
+// Keeping unsaved work aside as it is done, and offering it back after a crash.
 public sealed partial class MainWindow
 {
     private readonly DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromSeconds(2) };

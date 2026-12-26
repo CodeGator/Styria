@@ -4,7 +4,7 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>This class shows the guides while a control is moved or resized.</summary>
+// The guides shown while a control is moved or resized.
 public sealed partial class MainWindow
 {
     private readonly List<Border> _guides = [];

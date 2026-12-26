@@ -4,11 +4,8 @@ using Styria.Model;
 
 namespace Styria.App;
 
-/// <summary>This class runs the welcome tour.</summary>
-/// <remarks>
-/// It starts the tour, opens the example form, and puts everything back when the tour ends. The cards
-/// are drawn by <see cref="TourOverlay"/>.
-/// </remarks>
+// The welcome tour: starting it, opening the example form, and putting everything back when it
+// ends. The cards are drawn by TourOverlay.
 public sealed partial class MainWindow
 {
     private static int _toursMade;

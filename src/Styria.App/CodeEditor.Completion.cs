@@ -8,7 +8,7 @@ using AvaloniaEdit.Editing;
 
 namespace Styria.App;
 
-/// <summary>This class offers suggestions in the editor as the user types, or on Ctrl+Space.</summary>
+// Suggestions in the editor, as the user types or presses Ctrl+Space.
 public sealed partial class CodeEditor
 {
     private Func<string, int, char?, Task<Suggestions?>>? _suggest;

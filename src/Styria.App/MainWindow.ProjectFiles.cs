@@ -6,7 +6,7 @@ using Avalonia.VisualTree;
 
 namespace Styria.App;
 
-/// <summary>This class fills the Project panel with the forms of the open file's project.</summary>
+// The Project panel, filled with the forms of the open file's project.
 public sealed partial class MainWindow
 {
     private const int MostForms = 500;

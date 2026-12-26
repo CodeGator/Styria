@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Styria.App;
 
-/// <summary>This class deals with handlers that the XAML names and the code no longer has.</summary>
+// Handlers that the XAML names and the code no longer has.
 public sealed partial class MainWindow
 {
     private readonly Border _lost = new()

@@ -15,6 +15,7 @@ public sealed record PaletteItem(
     string Name, string Xaml, string? Space = null, string? Assembly = null, bool IsForm = false,
     string? Library = null, bool Unprefixed = false);
 
+// The controls that can be added, and where a new one goes.
 public sealed partial class XamlPreview
 {
     /// <summary>This property lists the controls of Avalonia that can be added.</summary>

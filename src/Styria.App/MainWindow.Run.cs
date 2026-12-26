@@ -5,7 +5,7 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>This class runs the user's own app, where its handlers do what they really do.</summary>
+// Running the user's own app, where its handlers do what they really do.
 public sealed partial class MainWindow
 {
     private readonly Button _runButton = new() { IsEnabled = false };

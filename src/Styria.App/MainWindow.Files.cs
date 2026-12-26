@@ -4,7 +4,7 @@ using Avalonia.Platform.Storage;
 
 namespace Styria.App;
 
-/// <summary>This class makes a new form, and saves one under another name.</summary>
+// Making a new form, and saving one under another name.
 public sealed partial class MainWindow
 {
     private static readonly FilePickerFileType XamlFiles = new("Avalonia XAML") { Patterns = ["*.axaml"] };
