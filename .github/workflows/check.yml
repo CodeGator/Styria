@@ -1,0 +1,38 @@
+# Builds and tests Styria on every pull request, and on pushes to main and the version branches. A
+# pull request from a fork runs its author's code here, so this workflow gets a read-only token and
+# no secrets. Keep it that way: never use pull_request_target to run it.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main, "[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The same .NET as in release.yml. Change both together.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "11.0.x"
+
+      # Warnings are errors (Directory.Build.props), so this is also the analyzer check.
+      - name: Build
+        run: dotnet build Styria.slnx --configuration Release
+
+      - name: Test
+        run: dotnet test Styria.slnx --configuration Release --no-build
