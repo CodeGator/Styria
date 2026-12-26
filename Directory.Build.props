@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- The release version. A release raises it (CLAUDE.md, "Release to GitHub"). -->
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
     <AnalysisMode>Recommended</AnalysisMode>
