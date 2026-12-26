@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Threading;
 using Avalonia.Themes.Fluent;
+using Styria.Code;
 
 namespace Styria.App;
 
@@ -37,9 +38,24 @@ public sealed class DesignerApp : Application
             // unless they have since asked for it.
             if (File.Exists(layout) && !Preferences.Default.TourRecorded)
                 Preferences.Default.TourSeen = true;
-            desktop.MainWindow = new MainWindow(desktop.Args?.FirstOrDefault(), layout)
+            // Started again by the helper that installed an update: the report says how it went, and which form was open.
+            UpdateReport? report = null;
+            var path = desktop.Args?.FirstOrDefault();
+            if (desktop.Args is [UpdateInstall.AfterUpdate, var reportFile, ..])
+            {
+                report = UpdateInstall.ReadReport(reportFile);
+                path = report?.Session is { } open && File.Exists(open) ? open : null;
+                UpdateInstall.Tidy(Path.GetDirectoryName(Path.GetFullPath(reportFile)));
+            }
+            else
+            {
+                UpdateInstall.Tidy();
+            }
+
+            desktop.MainWindow = new MainWindow(path, layout)
             {
                 TourAtStart = desktop.Args is not { Length: > 0 },
+                Updated = report,
             };
         }
         base.OnFrameworkInitializationCompleted();

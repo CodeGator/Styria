@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <None Include="..\..\samples\sign-in.axaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="TestData\*" CopyToOutputDirectory="PreserveNewest" LinkBase="TestData" />
   </ItemGroup>
 
   <ItemGroup>

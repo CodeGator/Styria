@@ -16,8 +16,8 @@ public sealed record UpdateAnswer(Release? Release, string? Problem);
 
 /// <summary>This class asks GitHub for the latest published release.</summary>
 /// <remarks>
-/// It asks only when the user chooses the menu item. Nothing about the user or their work is sent, and
-/// nothing is downloaded or installed.
+/// It asks only when the user chooses the menu item. Nothing about the user or their work is sent. It only
+/// finds the release; <see cref="UpdateDownload"/> fetches its installer, and only when the user asks.
 /// </remarks>
 public static class UpdateCheck
 {

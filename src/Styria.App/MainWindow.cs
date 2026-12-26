@@ -231,6 +231,7 @@ public sealed partial class MainWindow : Window
             _status.Text = "Open an .axaml file. Drawing one runs its project's code once you trust the project, so trust only projects you know.";
         SetUpRecovery();
         SetUpTour();
+        SetUpUpdate();
     }
 
     /// <summary>This method opens a form, asking first about unsaved changes.</summary>

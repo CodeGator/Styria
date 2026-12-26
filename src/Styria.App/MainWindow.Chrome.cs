@@ -57,7 +57,7 @@ public sealed partial class MainWindow
             Like("Run _app", _runButton, new KeyGesture(Key.F5)),
             Like("Run _form", _formButton, new KeyGesture(Key.F6)),
             Like("_Stop", _stopButton, new KeyGesture(Key.F5, KeyModifiers.Shift)));
-        var help = Top("_Help", Item("User _guide", new KeyGesture(Key.F1), ShowGuide), WithTip(Item("_Welcome tour", null, async () => await StartTour()), "A short walk through the window, on a small example"), Item("Check for _updates...", null, async () => await new UpdateWindow().ShowDialog(this)), new Separator(), Item("_About Styria", null, async () => await new AboutWindow().ShowDialog(this)));
+        var help = Top("_Help", Item("User _guide", new KeyGesture(Key.F1), ShowGuide), WithTip(Item("_Welcome tour", null, async () => await StartTour()), "A short walk through the window, on a small example"), Item("Check for _updates...", null, async () => await CheckForUpdates()), new Separator(), Item("_About Styria", null, async () => await new AboutWindow().ShowDialog(this)));
         return new Menu { ItemsSource = new[] { file, edit, ViewMenu(), Top("F_ormat", FormatItems()), run, help } };
     }
 

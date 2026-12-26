@@ -11,4 +11,10 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="5.12.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The key that a release's checksums must be signed with; the helper that installs an update. -->
+    <EmbeddedResource Include="update-key.pub" LogicalName="update-key.pub" />
+    <EmbeddedResource Include="UpdateHelper.ps1" LogicalName="UpdateHelper.ps1" />
+  </ItemGroup>
+
 </Project>

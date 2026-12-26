@@ -41,6 +41,16 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Not a version: '$version'." }
           "version=$version" >> $env:GITHUB_OUTPUT
 
+      # Installed copies update only from a release whose checksums are signed with this key.
+      - name: Check that the update key is made
+        if: github.ref == 'refs/heads/release'
+        shell: bash
+        run: |
+          if grep -q REPLACE_ME src/Styria.Code/update-key.pub; then
+            echo "::error::No update key: run tools/sign-release.ps1 -Init and commit src/Styria.Code/update-key.pub."
+            exit 1
+          fi
+
       # Debug, the default: the tests ask MSBuild where the test project's assembly is, and it says Debug.
       - name: Build
         run: dotnet build Styria.slnx
@@ -132,6 +142,8 @@ jobs:
           else
             notes=$(gh api "repos/$GH_REPO/releases/generate-notes" \
               -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" --jq .body)
+            # The signature belongs to the checksum file being replaced, so it goes: it is made again by hand.
+            gh release delete-asset "$tag" SHA256SUMS.txt.minisig --yes 2> /dev/null || true
             gh release upload "$tag" "${files[@]}" --clobber
             gh release edit "$tag" --target "$GITHUB_SHA" --title "$title" \
               --prerelease="$prerelease" --notes "$notes"
