@@ -41,6 +41,86 @@ public sealed partial class MainWindow
     /// <summary>Every selected element, the leading one first.</summary>
     public IReadOnlyList<int> Selection => _selected is { } id ? [id, .. _others] : [];
 
+    /// <summary>Adds a control to the selection to lead it, or takes it out.</summary>
+    /// <param name="id">The id of the control.</param>
+    public void Toggle(int id)
+    {
+        if (_document is null)
+            return;
+        // The window holds everything else, so it isn't one of several.
+        if (_selected is not { } leading || _document.Elements[leading].ParentId is null
+            || _document.Elements[id].ParentId is null)
+        {
+            Select(id);
+            return;
+        }
+
+        var all = Selection.ToList();
+        if (!all.Remove(id))
+            all.Insert(0, id);
+        Choose(all.Count > 0 ? all[0] : null, all.Skip(1), syncTree: true);
+    }
+
+    /// <summary>Lines the other selected controls up with the leading one, where they are free to move.</summary>
+    /// <param name="how">How to line them up.</param>
+    public void Align(Alignment how)
+    {
+        if (!CanChange || _preview is not { } preview || _selected is not { } leading)
+            return;
+        UpdateLayout();
+        if (BoxOf(leading) is not { } to)
+            return;
+        var moves = new List<(int Id, Vector By)>();
+        var held = 0;
+        foreach (var id in Tops().Where(i => i != leading))
+        {
+            if (!preview.IsFreelyPlaced(_document!, id) || BoxOf(id) is not { } box)
+            {
+                held++;
+                continue;
+            }
+
+            moves.Add((id, how switch
+            {
+                Alignment.Left => new Vector(to.Left - box.Left, 0),
+                Alignment.Center => new Vector(to.Center.X - box.Center.X, 0),
+                Alignment.Right => new Vector(to.Right - box.Right, 0),
+                Alignment.Top => new Vector(0, to.Top - box.Top),
+                Alignment.Middle => new Vector(0, to.Center.Y - box.Center.Y),
+                _ => new Vector(0, to.Bottom - box.Bottom),
+            }));
+        }
+
+        EditSelected("Aligned", copy =>
+        {
+            foreach (var (id, by) in moves)
+                preview.Move(copy, id, by);
+        });
+        if (held > 0)
+            _status.Text = $"{held} couldn't be moved: their panel decides where they go.";
+    }
+
+    /// <summary>Gives the other selected controls the leading one's width, height or both.</summary>
+    /// <param name="width">Whether to match the width.</param>
+    /// <param name="height">Whether to match the height.</param>
+    public void MatchSize(bool width, bool height)
+    {
+        if (!CanChange || _preview is not { } preview || _selected is not { } leading)
+            return;
+        UpdateLayout();
+        if (BoxOf(leading) is not { } to)
+            return;
+        var changes = Tops().Where(i => i != leading).Select(i => (Id: i, Box: BoxOf(i))).Where(c => c.Box is not null)
+            .Select(c => (c.Id, Edges: new Thickness(0, 0,
+                width ? to.Width - c.Box!.Value.Width : 0, height ? to.Height - c.Box!.Value.Height : 0)))
+            .ToList();
+        EditSelected("Sized", copy =>
+        {
+            foreach (var (id, edges) in changes)
+                preview.Resize(copy, id, edges);
+        });
+    }
+
     private bool IsSelected(int id) => _selected == id || _others.Contains(id);
 
     /// <summary>
@@ -65,26 +145,6 @@ public sealed partial class MainWindow
 
             return true;
         }
-    }
-
-    /// <summary>Adds a control to the selection to lead it, or takes it out.</summary>
-    /// <param name="id">The id of the control.</param>
-    public void Toggle(int id)
-    {
-        if (_document is null)
-            return;
-        // The window holds everything else, so it isn't one of several.
-        if (_selected is not { } leading || _document.Elements[leading].ParentId is null
-            || _document.Elements[id].ParentId is null)
-        {
-            Select(id);
-            return;
-        }
-
-        var all = Selection.ToList();
-        if (!all.Remove(id))
-            all.Insert(0, id);
-        Choose(all.Count > 0 ? all[0] : null, all.Skip(1), syncTree: true);
     }
 
     private void Lead(int id)
@@ -148,66 +208,6 @@ public sealed partial class MainWindow
                 else
                     copy.SetAttribute(each, name, value);
             }
-        });
-    }
-
-    /// <summary>Lines the other selected controls up with the leading one, where they are free to move.</summary>
-    /// <param name="how">How to line them up.</param>
-    public void Align(Alignment how)
-    {
-        if (!CanChange || _preview is not { } preview || _selected is not { } leading)
-            return;
-        UpdateLayout();
-        if (BoxOf(leading) is not { } to)
-            return;
-        var moves = new List<(int Id, Vector By)>();
-        var held = 0;
-        foreach (var id in Tops().Where(i => i != leading))
-        {
-            if (!preview.IsFreelyPlaced(_document!, id) || BoxOf(id) is not { } box)
-            {
-                held++;
-                continue;
-            }
-
-            moves.Add((id, how switch
-            {
-                Alignment.Left => new Vector(to.Left - box.Left, 0),
-                Alignment.Center => new Vector(to.Center.X - box.Center.X, 0),
-                Alignment.Right => new Vector(to.Right - box.Right, 0),
-                Alignment.Top => new Vector(0, to.Top - box.Top),
-                Alignment.Middle => new Vector(0, to.Center.Y - box.Center.Y),
-                _ => new Vector(0, to.Bottom - box.Bottom),
-            }));
-        }
-
-        EditSelected("Aligned", copy =>
-        {
-            foreach (var (id, by) in moves)
-                preview.Move(copy, id, by);
-        });
-        if (held > 0)
-            _status.Text = $"{held} couldn't be moved: their panel decides where they go.";
-    }
-
-    /// <summary>Gives the other selected controls the leading one's width, height or both.</summary>
-    /// <param name="width">Whether to match the width.</param>
-    /// <param name="height">Whether to match the height.</param>
-    public void MatchSize(bool width, bool height)
-    {
-        if (!CanChange || _preview is not { } preview || _selected is not { } leading)
-            return;
-        UpdateLayout();
-        if (BoxOf(leading) is not { } to)
-            return;
-        var changes = Tops().Where(i => i != leading).Select(i => (Id: i, Box: BoxOf(i))).Where(c => c.Box is not null)
-            .Select(c => (c.Id, Edges: new Thickness(0, 0,
-                width ? to.Width - c.Box!.Value.Width : 0, height ? to.Height - c.Box!.Value.Height : 0)))
-            .ToList();
-        EditSelected("Sized", copy =>
-        {
-            foreach (var (id, edges) in changes)
-                preview.Resize(copy, id, edges);
         });
     }
 

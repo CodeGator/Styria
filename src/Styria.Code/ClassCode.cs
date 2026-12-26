@@ -20,17 +20,17 @@ public sealed class ClassCode
     private const int MaxFiles = 5000;
     private const long MaxBytes = 4 * 1024 * 1024;
 
-    private ClassCode(HashSet<string> members, List<Method> methods)
-    {
-        Members = members;
-        Methods = methods;
-    }
-
     /// <summary>The names of all members, inherited ones included.</summary>
     public IReadOnlySet<string> Members { get; }
 
     /// <summary>The methods the class itself declares.</summary>
     public IReadOnlyList<Method> Methods { get; }
+
+    private ClassCode(HashSet<string> members, List<Method> methods)
+    {
+        Members = members;
+        Methods = methods;
+    }
 
     /// <summary>The methods that could handle an event.</summary>
     /// <param name="argsTypes">The types of the event arguments that are accepted.</param>

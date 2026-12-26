@@ -51,6 +51,9 @@ public sealed class PreviewPane : DockPanel
     private XamlPreview? _preview;
     private Size _designed;
 
+    /// <summary>Something to tell the user, such as what a click would run.</summary>
+    public event Action<string>? Told;
+
     /// <summary>Makes the pane.</summary>
     public PreviewPane()
     {
@@ -85,9 +88,6 @@ public sealed class PreviewPane : DockPanel
         AddHandler(Button.ClickEvent, OnClick, RoutingStrategies.Bubble, handledEventsToo: true);
         Dress();
     }
-
-    /// <summary>Something to tell the user, such as what a click would run.</summary>
-    public event Action<string>? Told;
 
     /// <summary>Chooses a size for the preview.</summary>
     /// <param name="index">The place of the size in the list.</param>

@@ -12,16 +12,6 @@ public class DiskFileTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private string Make(byte[] bytes)
-    {
-        var path = Path.Combine(_folder, "f.bin");
-        File.WriteAllBytes(path, bytes);
-        return path;
-    }
-
-    private static byte[] Data(int length, byte seed = 1) =>
-        [.. Enumerable.Range(0, length).Select(i => (byte)(i * 31 + seed))];
-
     [Theory]
     [InlineData(0)]
     [InlineData(10)]
@@ -64,4 +54,14 @@ public class DiskFileTests : IDisposable
     [Fact]
     public void A_missing_file_is_an_error_as_before() =>
         Assert.ThrowsAny<IOException>(() => DiskFile.Read(Path.Combine(_folder, "none"), []));
+
+    private string Make(byte[] bytes)
+    {
+        var path = Path.Combine(_folder, "f.bin");
+        File.WriteAllBytes(path, bytes);
+        return path;
+    }
+
+    private static byte[] Data(int length, byte seed = 1) =>
+        [.. Enumerable.Range(0, length).Select(i => (byte)(i * 31 + seed))];
 }

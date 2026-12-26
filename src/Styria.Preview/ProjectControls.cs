@@ -41,23 +41,6 @@ public sealed partial class XamlPreview
             .ThenBy(i => i.Space, StringComparer.Ordinal).ToList();
     }
 
-    private static IEnumerable<Type> ControlsIn(Assembly assembly)
-    {
-        try
-        {
-            return assembly.GetExportedTypes()
-                .Where(t => !t.IsAbstract && !t.IsGenericTypeDefinition && !t.IsNested && t.Namespace is not null
-                    && typeof(Control).IsAssignableFrom(t) && !typeof(TopLevel).IsAssignableFrom(t)
-                    && t.GetConstructor(Type.EmptyTypes) is not null && !t.IsDefined(typeof(ObsoleteAttribute)))
-                .ToList();
-        }
-        catch (Exception e) when (e is ReflectionTypeLoadException or FileNotFoundException or FileLoadException
-            or TypeLoadException)
-        {
-            return [];
-        }
-    }
-
     /// <summary>
     /// The XAML to insert for a control. For a control of a project's own, the root is given a
     /// prefix for its namespace if it has none yet.
@@ -85,6 +68,23 @@ public sealed partial class XamlPreview
         }
 
         return $"<{prefix}:{item.Name} />";
+    }
+
+    private static IEnumerable<Type> ControlsIn(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetExportedTypes()
+                .Where(t => !t.IsAbstract && !t.IsGenericTypeDefinition && !t.IsNested && t.Namespace is not null
+                    && typeof(Control).IsAssignableFrom(t) && !typeof(TopLevel).IsAssignableFrom(t)
+                    && t.GetConstructor(Type.EmptyTypes) is not null && !t.IsDefined(typeof(ObsoleteAttribute)))
+                .ToList();
+        }
+        catch (Exception e) when (e is ReflectionTypeLoadException or FileNotFoundException or FileLoadException
+            or TypeLoadException)
+        {
+            return [];
+        }
     }
 
     private static bool Names(string uri, string space, string? assembly)

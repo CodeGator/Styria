@@ -21,6 +21,8 @@ public sealed class PreferencesWindow : Window
     /// <summary>Whether the user asked to see the welcome tour now; the window has closed, and the caller starts it.</summary>
     public bool TourRequested { get; private set; }
 
+    private AppTheme Chosen => _theme.SelectedIndex >= 0 ? Themes[_theme.SelectedIndex].Theme : _was;
+
     /// <summary>Makes the window.</summary>
     /// <param name="preferences">The preferences to show and change, or null for the user's own.</param>
     public PreferencesWindow(Preferences? preferences = null)
@@ -82,8 +84,6 @@ public sealed class PreferencesWindow : Window
         // However it is closed, a theme that was not accepted goes.
         Closed += (_, _) => Preferences.Apply(_preferences.Theme);
     }
-
-    private AppTheme Chosen => _theme.SelectedIndex >= 0 ? Themes[_theme.SelectedIndex].Theme : _was;
 
     private void Accept()
     {

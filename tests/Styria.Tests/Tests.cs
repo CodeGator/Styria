@@ -115,8 +115,6 @@ public class DocumentTests
 
 public class EditTests
 {
-    private static XamlDocument Read(string text) => XamlDocument.FromBytes(Encoding.UTF8.GetBytes(text));
-
     [Theory]
     [InlineData("<a>\n  <b />\n</a>", "<a>\n  <b />\n  <new />\n</a>")]
     [InlineData("<a>\r\n\t<b />\r\n</a>", "<a>\r\n\t<b />\r\n\t<new />\r\n</a>")]
@@ -170,12 +168,12 @@ public class EditTests
     [Fact]
     public void The_root_cannot_be_deleted() =>
         Assert.Throws<InvalidOperationException>(() => Sample.Load().Delete(0));
+
+    private static XamlDocument Read(string text) => XamlDocument.FromBytes(Encoding.UTF8.GetBytes(text));
 }
 
 public class MoveTests
 {
-    private static XamlDocument Read(string text) => XamlDocument.FromBytes(Encoding.UTF8.GetBytes(text));
-
     [Theory]
     [InlineData(1, 0, 1, "<a>\n  <c />\n  <b />\n  <d />\n</a>")]
     [InlineData(3, 0, 0, "<a>\n  <d />\n  <b />\n  <c />\n</a>")]
@@ -231,6 +229,8 @@ public class MoveTests
         Assert.Throws<InvalidOperationException>(() => document.Move(1, 2, 0));
         Assert.Throws<InvalidOperationException>(() => document.Move(0, 1, 0));
     }
+
+    private static XamlDocument Read(string text) => XamlDocument.FromBytes(Encoding.UTF8.GetBytes(text));
 }
 
 public class ResetTests
@@ -251,8 +251,6 @@ public class ResetTests
 public class CodeBehindTests
 {
     private static readonly Handler Click = new("Save_Click", "Avalonia.Interactivity", "RoutedEventArgs");
-
-    private static CodeBehind Read(string text) => CodeBehind.FromBytes(Encoding.UTF8.GetBytes(text), "A.W");
 
     [Fact]
     public void A_handler_is_added_at_the_end_with_its_using()
@@ -292,6 +290,8 @@ public class CodeBehindTests
         Assert.Throws<InvalidDataException>(() => code.Add(Click with { Name = "class" }));
         Assert.Throws<InvalidDataException>(() => code.Add(Click with { Name = "a b" }));
     }
+
+    private static CodeBehind Read(string text) => CodeBehind.FromBytes(Encoding.UTF8.GetBytes(text), "A.W");
 }
 
 public class TestApp : Application
@@ -317,17 +317,24 @@ public class PreviewTests
 
     internal static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(TestApp));
 
-    private static Task OnScreen(Action<XamlDocument, XamlPreview> test) => Session.Dispatch(() =>
-    {
-        var document = Sample.Load();
-        var preview = XamlPreview.Load(document);
-        var window = new Window { Content = preview.Root, Width = 600, Height = 500 };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        Dispatcher.UIThread.RunJobs();
-        test(document, preview);
-        window.Close();
-    }, CancellationToken.None);
+    private const string Page = "<StackPanel xmlns='https://github.com/avaloniaui' "
+        + "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\n  <Grid>\n    |\n  </Grid>\n</StackPanel>";
+
+    private const string Places = """
+        <Canvas xmlns="https://github.com/avaloniaui" Width="400" Height="300">
+          <Button Canvas.Left="20" Canvas.Top="30" Width="80" Height="30" />
+          <Button Canvas.Right="10" Canvas.Bottom="10" Width="80" Height="30" />
+          <Grid Canvas.Left="0" Canvas.Top="100" Width="200" Height="100" ColumnDefinitions="100,100" RowDefinitions="50,50">
+            <Button Margin="4" />
+          </Grid>
+          <Border Canvas.Left="220" Canvas.Top="100" Width="100" Height="100">
+            <Button HorizontalAlignment="Left" VerticalAlignment="Top" />
+          </Border>
+          <StackPanel Canvas.Left="220" Canvas.Top="220" Width="100">
+            <Button Content="One" />
+          </StackPanel>
+        </Canvas>
+        """;
 
     [Fact]
     public Task Every_palette_control_can_be_added_and_drawn() => Session.Dispatch(() =>
@@ -898,18 +905,6 @@ public class PreviewTests
         }
     }, CancellationToken.None);
 
-    private const string Page = "<StackPanel xmlns='https://github.com/avaloniaui' "
-        + "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\n  <Grid>\n    |\n  </Grid>\n</StackPanel>";
-
-    private static Suggestions? At(string typed)
-    {
-        var text = Page.Replace("|", typed + "|");
-        var offset = text.IndexOf('|');
-        return XamlPreview.Suggest(text.Remove(offset, 1), offset, _ => ["OnGo"]);
-    }
-
-    private static List<string> Offered(string typed) => At(typed)?.Items.Select(i => i.Text).ToList() ?? [];
-
     [Fact]
     public Task Suggestions_follow_what_the_caret_is_in() => Session.Dispatch(() =>
     {
@@ -963,9 +958,6 @@ public class PreviewTests
         Assert.Contains("<Button IsEnabled=\"False\"", editor.Text);
         window.Close();
     }, CancellationToken.None);
-
-    private static string Notes(string file) => Path.GetFullPath(Path.Combine(
-        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "samples", "Notes", file));
 
     [Fact]
     public async Task Code_help_knows_the_project_and_the_xaml()
@@ -1545,39 +1537,6 @@ public class PreviewTests
         window.Close();
     }, CancellationToken.None);
 
-    private const string Places = """
-        <Canvas xmlns="https://github.com/avaloniaui" Width="400" Height="300">
-          <Button Canvas.Left="20" Canvas.Top="30" Width="80" Height="30" />
-          <Button Canvas.Right="10" Canvas.Bottom="10" Width="80" Height="30" />
-          <Grid Canvas.Left="0" Canvas.Top="100" Width="200" Height="100" ColumnDefinitions="100,100" RowDefinitions="50,50">
-            <Button Margin="4" />
-          </Grid>
-          <Border Canvas.Left="220" Canvas.Top="100" Width="100" Height="100">
-            <Button HorizontalAlignment="Left" VerticalAlignment="Top" />
-          </Border>
-          <StackPanel Canvas.Left="220" Canvas.Top="220" Width="100">
-            <Button Content="One" />
-          </StackPanel>
-        </Canvas>
-        """;
-
-    private static Task Placed(Action<XamlPreview, Func<XamlDocument>, Func<XamlDocument, string, int>> test) =>
-        Session.Dispatch(() =>
-        {
-            XamlDocument Fresh() => XamlDocument.FromBytes(System.Text.Encoding.UTF8.GetBytes(Places));
-            var preview = XamlPreview.Load(Fresh());
-            var window = new Window { Content = preview.Root, Width = 600, Height = 500 };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
-            // The nth element of a kind, as "Button 2".
-            test(preview, Fresh, (document, which) => document.Elements
-                .Where(e => e.LocalName == which.Split(' ')[0]).ElementAt(int.Parse(which.Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture)).Id);
-            window.Close();
-        }, CancellationToken.None);
-
-    private static string? Value(XamlDocument document, int id, string name) =>
-        document.Elements[id].Attributes.FirstOrDefault(a => a.Name == name)?.Value;
-
     [Fact]
     public Task A_move_changes_the_place_or_the_margin() => Placed((preview, fresh, find) =>
     {
@@ -1677,9 +1636,6 @@ public class PreviewTests
         window.Close();
         folder.Delete(true);
     }, CancellationToken.None);
-
-    private static XamlDocument Doc(string xaml) =>
-        XamlDocument.FromBytes(System.Text.Encoding.UTF8.GetBytes(xaml));
 
     [Fact]
     public void A_pasted_element_is_indented_and_renamed()
@@ -2203,23 +2159,6 @@ public class PreviewTests
         window.Close();
     }, CancellationToken.None);
 
-    private static string XamlText(MainWindow window)
-    {
-        var tabs = window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TabStrip>().First(s => s.ItemCount == 4);
-        tabs.SelectedIndex = 2;
-        Dispatcher.UIThread.RunJobs();
-        var text = window.GetVisualDescendants().OfType<CodeEditor>().Single(e => e.IsEffectivelyVisible).Text;
-        tabs.SelectedIndex = 0;
-        Dispatcher.UIThread.RunJobs();
-        return text;
-    }
-
-    private static Point Middle(XamlPreview preview, int id, double down = 0.5)
-    {
-        var control = preview.ControlFor(id)!;
-        return control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height * down), preview.Root)!.Value;
-    }
-
     [Fact]
     public Task A_drop_goes_in_the_gap_under_the_pointer() => OnScreen((document, preview) =>
     {
@@ -2281,4 +2220,65 @@ public class PreviewTests
     [Fact]
     public Task A_click_on_empty_space_selects_the_window() => OnScreen((_, preview) =>
         Assert.Equal(0, preview.HitTest(new Point(2, 2))?.ElementId));
+
+    private static Task OnScreen(Action<XamlDocument, XamlPreview> test) => Session.Dispatch(() =>
+    {
+        var document = Sample.Load();
+        var preview = XamlPreview.Load(document);
+        var window = new Window { Content = preview.Root, Width = 600, Height = 500 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+        test(document, preview);
+        window.Close();
+    }, CancellationToken.None);
+
+    private static Suggestions? At(string typed)
+    {
+        var text = Page.Replace("|", typed + "|");
+        var offset = text.IndexOf('|');
+        return XamlPreview.Suggest(text.Remove(offset, 1), offset, _ => ["OnGo"]);
+    }
+
+    private static List<string> Offered(string typed) => At(typed)?.Items.Select(i => i.Text).ToList() ?? [];
+
+    private static string Notes(string file) => Path.GetFullPath(Path.Combine(
+        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "samples", "Notes", file));
+
+    private static Task Placed(Action<XamlPreview, Func<XamlDocument>, Func<XamlDocument, string, int>> test) =>
+        Session.Dispatch(() =>
+        {
+            XamlDocument Fresh() => XamlDocument.FromBytes(System.Text.Encoding.UTF8.GetBytes(Places));
+            var preview = XamlPreview.Load(Fresh());
+            var window = new Window { Content = preview.Root, Width = 600, Height = 500 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            // The nth element of a kind, as "Button 2".
+            test(preview, Fresh, (document, which) => document.Elements
+                .Where(e => e.LocalName == which.Split(' ')[0]).ElementAt(int.Parse(which.Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture)).Id);
+            window.Close();
+        }, CancellationToken.None);
+
+    private static string? Value(XamlDocument document, int id, string name) =>
+        document.Elements[id].Attributes.FirstOrDefault(a => a.Name == name)?.Value;
+
+    private static XamlDocument Doc(string xaml) =>
+        XamlDocument.FromBytes(System.Text.Encoding.UTF8.GetBytes(xaml));
+
+    private static string XamlText(MainWindow window)
+    {
+        var tabs = window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TabStrip>().First(s => s.ItemCount == 4);
+        tabs.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        var text = window.GetVisualDescendants().OfType<CodeEditor>().Single(e => e.IsEffectivelyVisible).Text;
+        tabs.SelectedIndex = 0;
+        Dispatcher.UIThread.RunJobs();
+        return text;
+    }
+
+    private static Point Middle(XamlPreview preview, int id, double down = 0.5)
+    {
+        var control = preview.ControlFor(id)!;
+        return control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height * down), preview.Root)!.Value;
+    }
 }

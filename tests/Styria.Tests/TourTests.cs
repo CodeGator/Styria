@@ -11,13 +11,6 @@ namespace Styria.Tests;
 
 public class TourTests
 {
-    /// <summary>No test reads or writes the user's own preferences.</summary>
-    [ModuleInitializer]
-    internal static void Start() => Preferences.Default = new Preferences(null);
-
-    private static string[] Examples() =>
-        Directory.GetDirectories(Path.GetTempPath(), $"styria-tour-{Environment.ProcessId}-*");
-
     [Fact]
     public void Every_card_says_something_and_the_cards_without_the_example_come_first()
     {
@@ -250,4 +243,11 @@ public class TourTests
         Assert.True(window.TourRequested);
         Assert.True(closed);
     }, CancellationToken.None);
+
+    /// <summary>No test reads or writes the user's own preferences.</summary>
+    [ModuleInitializer]
+    internal static void Start() => Preferences.Default = new Preferences(null);
+
+    private static string[] Examples() =>
+        Directory.GetDirectories(Path.GetTempPath(), $"styria-tour-{Environment.ProcessId}-*");
 }

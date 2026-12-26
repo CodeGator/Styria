@@ -4,40 +4,6 @@ namespace Styria.Tests;
 
 public class BuildCoordinatorTests
 {
-    /// <summary>Builds that end only when the test says so.</summary>
-    private sealed class Gated : IDotnetRunner
-    {
-        private readonly List<TaskCompletionSource<DotnetResult>> _runs = [];
-
-        public int Started
-        {
-            get
-            {
-                lock (_runs)
-                    return _runs.Count;
-            }
-        }
-
-        public Task<DotnetResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, TimeSpan limit,
-            CancellationToken cancel = default)
-        {
-            var run = new TaskCompletionSource<DotnetResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-            lock (_runs)
-                _runs.Add(run);
-            return run.Task;
-        }
-
-        public async Task Finish(int which, DotnetResult result)
-        {
-            while (Started <= which)
-                await Task.Yield();
-            TaskCompletionSource<DotnetResult> run;
-            lock (_runs)
-                run = _runs[which];
-            run.SetResult(result);
-        }
-    }
-
     private static readonly DotnetResult Clean = new(0, "", "", false);
 
     [Fact]
@@ -91,6 +57,40 @@ public class BuildCoordinatorTests
         Assert.IsType<InvalidOperationException>(why);
         Assert.False(finished);
         Assert.False(builds.IsBuilding);
+    }
+
+    /// <summary>Builds that end only when the test says so.</summary>
+    private sealed class Gated : IDotnetRunner
+    {
+        private readonly List<TaskCompletionSource<DotnetResult>> _runs = [];
+
+        public int Started
+        {
+            get
+            {
+                lock (_runs)
+                    return _runs.Count;
+            }
+        }
+
+        public Task<DotnetResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, TimeSpan limit,
+            CancellationToken cancel = default)
+        {
+            var run = new TaskCompletionSource<DotnetResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_runs)
+                _runs.Add(run);
+            return run.Task;
+        }
+
+        public async Task Finish(int which, DotnetResult result)
+        {
+            while (Started <= which)
+                await Task.Yield();
+            TaskCompletionSource<DotnetResult> run;
+            lock (_runs)
+                run = _runs[which];
+            run.SetResult(result);
+        }
     }
 
     private sealed class Throwing : IDotnetRunner

@@ -11,11 +11,6 @@ namespace Styria.App;
 /// <summary>Handlers the XAML names that the code no longer has.</summary>
 public sealed partial class MainWindow
 {
-    /// <summary>One event in the XAML that names a method.</summary>
-    /// <param name="Id">The id of the element.</param>
-    /// <param name="Event">The event that names the method.</param>
-    private sealed record Wire(int Id, EventInfoItem Event);
-
     private readonly Border _lost = new()
     {
         IsVisible = false,
@@ -27,6 +22,65 @@ public sealed partial class MainWindow
     private readonly Dictionary<string, Method> _known = [];
     private readonly HashSet<string> _ignored = [];
     private ClassCode? _class;
+
+    /// <summary>Points every event that names one method at another, as a single edit.</summary>
+    /// <param name="from">The name of the method now named.</param>
+    /// <param name="to">The name to point at.</param>
+    public void Relink(string from, string to)
+    {
+        if (_document is null || !Wired().TryGetValue(from, out var wires))
+            return;
+        Edit($"Replaced {from} with {to}", copy =>
+        {
+            foreach (var wire in wires)
+                copy.SetAttribute(wire.Id, wire.Event.Name, to);
+            return _selected;
+        });
+    }
+
+    /// <summary>Takes a method's name off every event that has it.</summary>
+    /// <param name="method">The name of the method.</param>
+    public void Unlink(string method)
+    {
+        if (_document is null || !Wired().TryGetValue(method, out var wires))
+            return;
+        Edit($"Removed {method}", copy =>
+        {
+            foreach (var wire in wires)
+                copy.RemoveAttribute(wire.Id, wire.Event.Name);
+            return _selected;
+        });
+    }
+
+    /// <summary>Writes a missing method into the code, to be saved with the rest.</summary>
+    /// <param name="method">The name of the method.</param>
+    public void CreateMissing(string method)
+    {
+        if (_document is null || !Wired().TryGetValue(method, out var wires))
+            return;
+        var info = wires[0].Event;
+        if (!wires.All(w => w.Event.ArgsTypes.Contains(info.ArgsType)))
+        {
+            _status.Text = $"{method} is named by events that need different arguments.";
+            return;
+        }
+
+        try
+        {
+            var code = ReadCode();
+            code.Add(new Handler(method, info.ArgsNamespace, info.ArgsType));
+            SetCode(code.Text);
+            ScanCode();
+            _status.Text = $"Added {method} to the code. Not saved.";
+            ShowMissing();
+            ShowTitle();
+            ShowProperties();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _status.Text = e.Message;
+        }
+    }
 
     /// <summary>The events that name a method, by that name.</summary>
     /// <returns>The events, by the name of the method.</returns>
@@ -136,69 +190,15 @@ public sealed partial class MainWindow
             .ToDictionary(g => g.First().name, g => g.Key);
     }
 
-    /// <summary>Points every event that names one method at another, as a single edit.</summary>
-    /// <param name="from">The name of the method now named.</param>
-    /// <param name="to">The name to point at.</param>
-    public void Relink(string from, string to)
-    {
-        if (_document is null || !Wired().TryGetValue(from, out var wires))
-            return;
-        Edit($"Replaced {from} with {to}", copy =>
-        {
-            foreach (var wire in wires)
-                copy.SetAttribute(wire.Id, wire.Event.Name, to);
-            return _selected;
-        });
-    }
-
-    /// <summary>Takes a method's name off every event that has it.</summary>
-    /// <param name="method">The name of the method.</param>
-    public void Unlink(string method)
-    {
-        if (_document is null || !Wired().TryGetValue(method, out var wires))
-            return;
-        Edit($"Removed {method}", copy =>
-        {
-            foreach (var wire in wires)
-                copy.RemoveAttribute(wire.Id, wire.Event.Name);
-            return _selected;
-        });
-    }
-
-    /// <summary>Writes a missing method into the code, to be saved with the rest.</summary>
-    /// <param name="method">The name of the method.</param>
-    public void CreateMissing(string method)
-    {
-        if (_document is null || !Wired().TryGetValue(method, out var wires))
-            return;
-        var info = wires[0].Event;
-        if (!wires.All(w => w.Event.ArgsTypes.Contains(info.ArgsType)))
-        {
-            _status.Text = $"{method} is named by events that need different arguments.";
-            return;
-        }
-
-        try
-        {
-            var code = ReadCode();
-            code.Add(new Handler(method, info.ArgsNamespace, info.ArgsType));
-            SetCode(code.Text);
-            ScanCode();
-            _status.Text = $"Added {method} to the code. Not saved.";
-            ShowMissing();
-            ShowTitle();
-            ShowProperties();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            _status.Text = e.Message;
-        }
-    }
-
     private static Button Action(string text, Action run)
     {
         var button = new Button { Content = text, VerticalAlignment = VerticalAlignment.Center };
         button.Click += (_, _) => run();
         return button;
     }
+
+    /// <summary>One event in the XAML that names a method.</summary>
+    /// <param name="Id">The id of the element.</param>
+    /// <param name="Event">The event that names the method.</param>
+    private sealed record Wire(int Id, EventInfoItem Event);
 }

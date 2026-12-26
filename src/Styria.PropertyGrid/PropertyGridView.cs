@@ -30,6 +30,18 @@ public sealed class PropertyGridView : DockPanel
     private object? _key;
     private double _nameWidth = 150;
 
+    /// <summary>A value was entered for a property.</summary>
+    public event Action<string, string>? ValueSet;
+
+    /// <summary>A property is to go back to not being set.</summary>
+    public event Action<string>? ValueReset;
+
+    /// <summary>A line was double-clicked, where its editor is <see cref="GridEditor.Handler"/>.</summary>
+    public event Action<string>? Activated;
+
+    /// <summary>Whether a box at the foot lets a property be typed that isn't listed.</summary>
+    public bool CanAddOthers { get; set; }
+
     /// <summary>Makes the grid.</summary>
     public PropertyGridView()
     {
@@ -60,18 +72,6 @@ public sealed class PropertyGridView : DockPanel
         _search.TextChanged += (_, _) => Fill();
         _alphabetical.IsCheckedChanged += (_, _) => Fill();
     }
-
-    /// <summary>A value was entered for a property.</summary>
-    public event Action<string, string>? ValueSet;
-
-    /// <summary>A property is to go back to not being set.</summary>
-    public event Action<string>? ValueReset;
-
-    /// <summary>A line was double-clicked, where its editor is <see cref="GridEditor.Handler"/>.</summary>
-    public event Action<string>? Activated;
-
-    /// <summary>Whether a box at the foot lets a property be typed that isn't listed.</summary>
-    public bool CanAddOthers { get; set; }
 
     /// <summary>Shows an object's lines.</summary>
     /// <param name="title">What they belong to.</param>

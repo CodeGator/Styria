@@ -42,6 +42,292 @@ public sealed partial class MainWindow
 
     private bool Dirty => XamlDirty || CodeDirty;
 
+    /// <summary>Takes in what has been typed now, without waiting for a pause.</summary>
+    public void ApplyTyping()
+    {
+        if (_codeTimer.IsEnabled)
+        {
+            _codeTimer.Stop();
+            MarkCodeErrors();
+        }
+
+        if (!_xamlTimer.IsEnabled)
+            return;
+        _xamlTimer.Stop();
+        ApplyXaml(_xaml.Text);
+    }
+
+    /// <summary>Takes in the code file, and reports what that changes.</summary>
+    public void CheckCode()
+    {
+        try
+        {
+            var disk = CodeOnDisk();
+            if (CodeDirty && CodeChangedOnDisk(disk))
+                Ask($"{Path.GetFileName(CodePath)} has changed on disk, and you have unsaved changes.");
+            else if (!CodeDirty && (disk is null || CodeChangedOnDisk(disk)))
+                TakeCode(disk);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or DecoderFallbackException)
+        {
+            _status.Text = e.Message;
+        }
+
+        LoadCodeHelp();
+        MarkCodeErrors();
+        ScanCode();
+        ShowMissing();
+        ShowProperties();
+        RefreshCode();
+        ShowTitle();
+    }
+
+    /// <summary>
+    /// Takes in a change made outside: at once if there is nothing of ours to lose, otherwise
+    /// by asking.
+    /// </summary>
+    public void CheckDisk()
+    {
+        ApplyTyping();
+        try
+        {
+            if (ChangedOnDisk() is null)
+                _conflict.IsVisible = false;
+            else if (XamlDirty)
+                Ask($"{Path.GetFileName(_path)} has changed on disk, and you have unsaved changes.");
+            else
+                Reload();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            // An editor may still be writing it; the next look, or saving, will try again.
+            _status.Text = e.Message;
+        }
+
+        CheckCode();
+    }
+
+    /// <summary>Takes the files as they are on disk. Undo brings back what was here before.</summary>
+    public void Reload()
+    {
+        if (_document is null || _path is null)
+            return;
+        try
+        {
+            var code = CodeOnDisk();
+            if (CodeChangedOnDisk(code))
+                TakeCode(code);
+            if (ChangedOnDisk() is not { } bytes)
+            {
+                _conflict.IsVisible = false;
+                ShowTitle();
+                return;
+            }
+
+            var document = XamlDocument.FromBytes(bytes);
+            var preview = XamlPreview.Load(document, _project, _path);
+            _xamlTimer.Stop();
+            _draft = null;
+            _typing = false;
+            _undo.Add((_document.ToBytes(), _selected));
+            _redo.Clear();
+            _saved = bytes;
+            _conflict.IsVisible = false;
+            // Keep the selection if that place still holds the same kind of element.
+            var selected = _selected is { } id && id < document.Elements.Count
+                && document.Elements[id].Name == _document.Elements[id].Name ? _selected : null;
+            ShowXamlError([]);
+            _xaml.SetText(document.Text);
+            Show(document, preview, selected);
+            if (Trying)
+                _trial.Show(document, _project, _path);
+            _status.Text = "Reloaded: the file changed on disk. Undo brings back what you had.";
+        }
+        catch (Exception e)
+        {
+            CrashLog.Write(e, $"The file changed on disk but can't be loaded: {_path}");
+            Ask($"The file changed on disk but can't be loaded: {e.Message}");
+        }
+    }
+
+    /// <summary>Goes on with what is here; the next save replaces what is on disk.</summary>
+    public void KeepMine()
+    {
+        try
+        {
+            if (ChangedOnDisk() is { } bytes)
+                _saved = bytes;
+            if (CodeOnDisk() is { } code)
+                _codeSaved = code;
+            _conflict.IsVisible = false;
+            ShowTitle();
+            _status.Text = "Keeping your version. Save to replace the one on disk.";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _status.Text = e.Message;
+        }
+    }
+
+    /// <summary>Saves what is on screen to the open files.</summary>
+    public void Save()
+    {
+        if (_document is null || _path is null)
+            return;
+        ApplyTyping();
+        try
+        {
+            if (ChangedOnDisk() is not null)
+            {
+                Ask($"Not saved: {Path.GetFileName(_path)} has changed on disk.");
+                return;
+            }
+
+            var disk = CodeOnDisk();
+            if (CodeChangedOnDisk(disk))
+            {
+                if (CodeDirty)
+                {
+                    Ask($"Not saved: {Path.GetFileName(CodePath)} has changed on disk.");
+                    return;
+                }
+
+                TakeCode(disk);
+            }
+
+            var changed = XamlDirty || CodeDirty;
+
+            // The code first: XAML naming a method that isn't there would stop the project building.
+            if (CodeDirty)
+            {
+                var code = EncodeCode(_codeText!);
+                SafeFile.Write(CodePath, code);
+                _codeSaved = code;
+            }
+
+            var bytes = _document.Encode(_draft ?? _document.Text);
+            SafeFile.Write(_path, bytes);
+            _saved = bytes;
+            _typing = false;
+            _conflict.IsVisible = false;
+            CheckCode();
+            BackUp();
+            _status.Text = _draft is not null || _csharp.Errors.Count > 0 ? $"Saved {_path}, with errors in it." : $"Saved {_path}";
+            if (changed)
+                Build();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or DecoderFallbackException)
+        {
+            _status.Text = $"Could not save: {e.Message}";
+        }
+    }
+
+    /// <summary>The Code tab is there only when there is code to show.</summary>
+    public void RefreshCode()
+    {
+        _codeTab.IsVisible = _codeText is not null;
+        if (!_codeTab.IsVisible && _views.SelectedIndex == 3)
+            _views.SelectedIndex = 0;
+        else if (_code.IsVisible)
+            ShowCode();
+    }
+
+    /// <summary>Names an event's handler, writing it into the code if there is no such method.</summary>
+    /// <param name="id">The id of the element.</param>
+    /// <param name="eventName">The name of the event.</param>
+    /// <param name="method">The name of the handler.</param>
+    public void Handle(int id, string eventName, string method)
+    {
+        if (_document is null || Blocked()
+            || XamlPreview.EventsOf(_document, id).FirstOrDefault(e => e.Name == eventName) is not { } info)
+            return;
+        method = method.Trim();
+        if (method.Length == 0)
+        {
+            // Only the XAML lets go; the method is left, as it may hold work.
+            Reset(id, eventName);
+            return;
+        }
+
+        try
+        {
+            var code = ReadCode();
+            var all = ScanCode();
+            if (code.Has(method) || all?.Members.Contains(method) == true)
+            {
+                if (!(all?.HandlersFor(info.ArgsTypes) ?? code.HandlersFor(info.ArgsTypes)).Contains(method))
+                    throw new InvalidDataException($"{method} exists but can't handle {eventName}.");
+            }
+            else
+            {
+                code.Add(new Handler(method, info.ArgsNamespace, info.ArgsType));
+                SetCode(code.Text);
+                ScanCode();
+            }
+
+            Change(id, eventName, method);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _status.Text = e.Message;
+            ShowProperties();
+        }
+    }
+
+    /// <summary>A double-click: makes a handler if there is none, and shows it in the code.</summary>
+    /// <param name="id">The id of the element.</param>
+    /// <param name="eventName">The name of the event.</param>
+    public void Activate(int id, string eventName)
+    {
+        if (_document is null || Blocked())
+            return;
+        var element = _document.Elements[id];
+        var method = element.Attributes.FirstOrDefault(a => a.Name == eventName)?.Value;
+        try
+        {
+            if (method is null)
+            {
+                var code = ReadCode();
+                var owner = element.Attributes.FirstOrDefault(a => a.Name is "Name" or "x:Name")?.Value
+                    ?? element.LocalName;
+                var name = $"{owner}_{eventName}";
+                var all = ScanCode();
+                for (var i = 1; code.Has(name) || all?.Members.Contains(name) == true; i++)
+                    name = $"{owner}_{eventName}{i}";
+                Handle(id, eventName, name);
+                if (!ReadCode().Has(name))
+                    return;
+                method = name;
+            }
+            else if (ReadCode().LineOf(method) is null)
+            {
+                var found = ScanCode()?.Methods.FirstOrDefault(m => m.Name == method);
+                _status.Text = found is null
+                    ? $"{method} isn't in the code."
+                    : $"{method} is in {Path.GetFileName(found.File)}.";
+                ShowMissing();
+                return;
+            }
+
+            _views.SelectedIndex = 3;
+            ShowCode(method);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _status.Text = e.Message;
+        }
+    }
+
+    /// <summary>
+    /// Whether the system may be asked to open a file for editing. It opens a file as its type is
+    /// set to be opened, which for a type that runs is running it.
+    /// </summary>
+    /// <param name="path">The path of the file.</param>
+    /// <returns>True if the file may be opened for editing; otherwise, false.</returns>
+    internal static bool IsEditable(string path) =>
+        Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase) && File.Exists(path)
+        && (File.GetAttributes(path) & FileAttributes.Directory) == 0;
+
     private void SetUpEditors()
     {
         _xamlTimer.Tick += (_, _) => ApplyTyping();
@@ -70,21 +356,6 @@ public sealed partial class MainWindow
         DockPanel.SetDock(open, Avalonia.Controls.Dock.Top);
         _code.Children.Add(open);
         _code.Children.Add(_csharp);
-    }
-
-    /// <summary>Takes in what has been typed now, without waiting for a pause.</summary>
-    public void ApplyTyping()
-    {
-        if (_codeTimer.IsEnabled)
-        {
-            _codeTimer.Stop();
-            MarkCodeErrors();
-        }
-
-        if (!_xamlTimer.IsEnabled)
-            return;
-        _xamlTimer.Stop();
-        ApplyXaml(_xaml.Text);
     }
 
     private void ApplyXaml(string text)
@@ -255,31 +526,6 @@ public sealed partial class MainWindow
 
     private bool CodeChangedOnDisk(byte[]? disk) => disk is not null && !disk.AsSpan().SequenceEqual(_codeSaved);
 
-    /// <summary>Takes in the code file, and reports what that changes.</summary>
-    public void CheckCode()
-    {
-        try
-        {
-            var disk = CodeOnDisk();
-            if (CodeDirty && CodeChangedOnDisk(disk))
-                Ask($"{Path.GetFileName(CodePath)} has changed on disk, and you have unsaved changes.");
-            else if (!CodeDirty && (disk is null || CodeChangedOnDisk(disk)))
-                TakeCode(disk);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or DecoderFallbackException)
-        {
-            _status.Text = e.Message;
-        }
-
-        LoadCodeHelp();
-        MarkCodeErrors();
-        ScanCode();
-        ShowMissing();
-        ShowProperties();
-        RefreshCode();
-        ShowTitle();
-    }
-
     private ClassCode? ScanCode()
     {
         try
@@ -293,156 +539,6 @@ public sealed partial class MainWindow
         }
 
         return _class;
-    }
-
-    /// <summary>
-    /// Takes in a change made outside: at once if there is nothing of ours to lose, otherwise
-    /// by asking.
-    /// </summary>
-    public void CheckDisk()
-    {
-        ApplyTyping();
-        try
-        {
-            if (ChangedOnDisk() is null)
-                _conflict.IsVisible = false;
-            else if (XamlDirty)
-                Ask($"{Path.GetFileName(_path)} has changed on disk, and you have unsaved changes.");
-            else
-                Reload();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            // An editor may still be writing it; the next look, or saving, will try again.
-            _status.Text = e.Message;
-        }
-
-        CheckCode();
-    }
-
-    /// <summary>Takes the files as they are on disk. Undo brings back what was here before.</summary>
-    public void Reload()
-    {
-        if (_document is null || _path is null)
-            return;
-        try
-        {
-            var code = CodeOnDisk();
-            if (CodeChangedOnDisk(code))
-                TakeCode(code);
-            if (ChangedOnDisk() is not { } bytes)
-            {
-                _conflict.IsVisible = false;
-                ShowTitle();
-                return;
-            }
-
-            var document = XamlDocument.FromBytes(bytes);
-            var preview = XamlPreview.Load(document, _project, _path);
-            _xamlTimer.Stop();
-            _draft = null;
-            _typing = false;
-            _undo.Add((_document.ToBytes(), _selected));
-            _redo.Clear();
-            _saved = bytes;
-            _conflict.IsVisible = false;
-            // Keep the selection if that place still holds the same kind of element.
-            var selected = _selected is { } id && id < document.Elements.Count
-                && document.Elements[id].Name == _document.Elements[id].Name ? _selected : null;
-            ShowXamlError([]);
-            _xaml.SetText(document.Text);
-            Show(document, preview, selected);
-            if (Trying)
-                _trial.Show(document, _project, _path);
-            _status.Text = "Reloaded: the file changed on disk. Undo brings back what you had.";
-        }
-        catch (Exception e)
-        {
-            CrashLog.Write(e, $"The file changed on disk but can't be loaded: {_path}");
-            Ask($"The file changed on disk but can't be loaded: {e.Message}");
-        }
-    }
-
-    /// <summary>Goes on with what is here; the next save replaces what is on disk.</summary>
-    public void KeepMine()
-    {
-        try
-        {
-            if (ChangedOnDisk() is { } bytes)
-                _saved = bytes;
-            if (CodeOnDisk() is { } code)
-                _codeSaved = code;
-            _conflict.IsVisible = false;
-            ShowTitle();
-            _status.Text = "Keeping your version. Save to replace the one on disk.";
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            _status.Text = e.Message;
-        }
-    }
-
-    /// <summary>Saves what is on screen to the open files.</summary>
-    public void Save()
-    {
-        if (_document is null || _path is null)
-            return;
-        ApplyTyping();
-        try
-        {
-            if (ChangedOnDisk() is not null)
-            {
-                Ask($"Not saved: {Path.GetFileName(_path)} has changed on disk.");
-                return;
-            }
-
-            var disk = CodeOnDisk();
-            if (CodeChangedOnDisk(disk))
-            {
-                if (CodeDirty)
-                {
-                    Ask($"Not saved: {Path.GetFileName(CodePath)} has changed on disk.");
-                    return;
-                }
-
-                TakeCode(disk);
-            }
-
-            var changed = XamlDirty || CodeDirty;
-
-            // The code first: XAML naming a method that isn't there would stop the project building.
-            if (CodeDirty)
-            {
-                var code = EncodeCode(_codeText!);
-                SafeFile.Write(CodePath, code);
-                _codeSaved = code;
-            }
-
-            var bytes = _document.Encode(_draft ?? _document.Text);
-            SafeFile.Write(_path, bytes);
-            _saved = bytes;
-            _typing = false;
-            _conflict.IsVisible = false;
-            CheckCode();
-            BackUp();
-            _status.Text = _draft is not null || _csharp.Errors.Count > 0 ? $"Saved {_path}, with errors in it." : $"Saved {_path}";
-            if (changed)
-                Build();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or DecoderFallbackException)
-        {
-            _status.Text = $"Could not save: {e.Message}";
-        }
-    }
-
-    /// <summary>The Code tab is there only when there is code to show.</summary>
-    public void RefreshCode()
-    {
-        _codeTab.IsVisible = _codeText is not null;
-        if (!_codeTab.IsVisible && _views.SelectedIndex == 3)
-            _views.SelectedIndex = 0;
-        else if (_code.IsVisible)
-            ShowCode();
     }
 
     /// <summary>Lights up a method: the one asked for, or else one the selected element names.</summary>
@@ -474,16 +570,6 @@ public sealed partial class MainWindow
         MarkCodeErrors();
     }
 
-    /// <summary>
-    /// Whether the system may be asked to open a file for editing. It opens a file as its type is
-    /// set to be opened, which for a type that runs is running it.
-    /// </summary>
-    /// <param name="path">The path of the file.</param>
-    /// <returns>True if the file may be opened for editing; otherwise, false.</returns>
-    internal static bool IsEditable(string path) =>
-        Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase) && File.Exists(path)
-        && (File.GetAttributes(path) & FileAttributes.Directory) == 0;
-
     private void OpenInEditor()
     {
         if (!IsEditable(CodePath))
@@ -509,91 +595,5 @@ public sealed partial class MainWindow
         if (_codeText is null || ClassName is not { } name)
             throw new InvalidDataException("This file has no code-behind: it needs x:Class and a .axaml.cs file.");
         return CodeBehind.FromBytes(EncodeCode(_codeText), name);
-    }
-
-    /// <summary>Names an event's handler, writing it into the code if there is no such method.</summary>
-    /// <param name="id">The id of the element.</param>
-    /// <param name="eventName">The name of the event.</param>
-    /// <param name="method">The name of the handler.</param>
-    public void Handle(int id, string eventName, string method)
-    {
-        if (_document is null || Blocked()
-            || XamlPreview.EventsOf(_document, id).FirstOrDefault(e => e.Name == eventName) is not { } info)
-            return;
-        method = method.Trim();
-        if (method.Length == 0)
-        {
-            // Only the XAML lets go; the method is left, as it may hold work.
-            Reset(id, eventName);
-            return;
-        }
-
-        try
-        {
-            var code = ReadCode();
-            var all = ScanCode();
-            if (code.Has(method) || all?.Members.Contains(method) == true)
-            {
-                if (!(all?.HandlersFor(info.ArgsTypes) ?? code.HandlersFor(info.ArgsTypes)).Contains(method))
-                    throw new InvalidDataException($"{method} exists but can't handle {eventName}.");
-            }
-            else
-            {
-                code.Add(new Handler(method, info.ArgsNamespace, info.ArgsType));
-                SetCode(code.Text);
-                ScanCode();
-            }
-
-            Change(id, eventName, method);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            _status.Text = e.Message;
-            ShowProperties();
-        }
-    }
-
-    /// <summary>A double-click: makes a handler if there is none, and shows it in the code.</summary>
-    /// <param name="id">The id of the element.</param>
-    /// <param name="eventName">The name of the event.</param>
-    public void Activate(int id, string eventName)
-    {
-        if (_document is null || Blocked())
-            return;
-        var element = _document.Elements[id];
-        var method = element.Attributes.FirstOrDefault(a => a.Name == eventName)?.Value;
-        try
-        {
-            if (method is null)
-            {
-                var code = ReadCode();
-                var owner = element.Attributes.FirstOrDefault(a => a.Name is "Name" or "x:Name")?.Value
-                    ?? element.LocalName;
-                var name = $"{owner}_{eventName}";
-                var all = ScanCode();
-                for (var i = 1; code.Has(name) || all?.Members.Contains(name) == true; i++)
-                    name = $"{owner}_{eventName}{i}";
-                Handle(id, eventName, name);
-                if (!ReadCode().Has(name))
-                    return;
-                method = name;
-            }
-            else if (ReadCode().LineOf(method) is null)
-            {
-                var found = ScanCode()?.Methods.FirstOrDefault(m => m.Name == method);
-                _status.Text = found is null
-                    ? $"{method} isn't in the code."
-                    : $"{method} is in {Path.GetFileName(found.File)}.";
-                ShowMissing();
-                return;
-            }
-
-            _views.SelectedIndex = 3;
-            ShowCode(method);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            _status.Text = e.Message;
-        }
     }
 }

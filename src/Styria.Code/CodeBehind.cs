@@ -22,6 +22,9 @@ public sealed class CodeBehind
     private readonly bool _hasPreamble;
     private readonly string _className;
 
+    /// <summary>The text of the code file, as it now is.</summary>
+    public string Text { get; private set; }
+
     private CodeBehind(string text, bool hasPreamble, string className)
     {
         Text = text;
@@ -29,9 +32,6 @@ public sealed class CodeBehind
         _className = className;
         _ = Class();
     }
-
-    /// <summary>The text of the code file, as it now is.</summary>
-    public string Text { get; private set; }
 
     /// <summary>Reads a code-behind file.</summary>
     /// <param name="bytes">The file's contents, in UTF-8.</param>

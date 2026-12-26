@@ -38,11 +38,6 @@ public sealed partial class MainWindow
     private readonly Dictionary<string, Button> _toolButtons = [];
     private readonly StackPanel _projectTools = new() { Spacing = 2 };
 
-    /// <summary>A control's key among the buttons: a project's own may share a name with another.</summary>
-    /// <param name="item">The control.</param>
-    /// <returns>The key.</returns>
-    private static string ToolKey(PaletteItem item) => item.Space is null ? item.Name : $"{item.Space}.{item.Name}";
-
     private HashSet<string>? _hiddenTools;
 
     private string? ToolboxFile =>
@@ -69,6 +64,9 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>The control whose button is lit, if any.</summary>
+    public string? LitTool => _toolButtons.FirstOrDefault(b => Equals(b.Value.BorderBrush, Brushes.DodgerBlue)).Key;
+
     /// <summary>Takes a control's button off the toolbox.</summary>
     /// <param name="key">The control's key among the buttons.</param>
     public void HideTool(string key)
@@ -83,6 +81,11 @@ public sealed partial class MainWindow
         HiddenTools.Clear();
         KeepHiddenTools();
     }
+
+    /// <summary>A control's key among the buttons: a project's own may share a name with another.</summary>
+    /// <param name="item">The control.</param>
+    /// <returns>The key.</returns>
+    private static string ToolKey(PaletteItem item) => item.Space is null ? item.Name : $"{item.Space}.{item.Name}";
 
     private void KeepHiddenTools()
     {
@@ -229,7 +232,4 @@ public sealed partial class MainWindow
             }
         }
     }
-
-    /// <summary>The control whose button is lit, if any.</summary>
-    public string? LitTool => _toolButtons.FirstOrDefault(b => Equals(b.Value.BorderBrush, Brushes.DodgerBlue)).Key;
 }

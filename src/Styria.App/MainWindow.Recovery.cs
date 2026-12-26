@@ -5,18 +5,33 @@ namespace Styria.App;
 /// <summary>Keeping unsaved work aside as it is done, and offering it back after a crash.</summary>
 public sealed partial class MainWindow
 {
-    private enum Recover { Later, Restore, Discard }
-
     private readonly DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromSeconds(2) };
 
     private Backup? _offer;
     private bool _offering;
 
+    private RecoveryStore? _recovery;
+
     /// <summary>With nowhere to keep the designer's own files, there are no backups.</summary>
     private RecoveryStore? Recovery =>
         _recovery ??= _layoutFile is null ? null : new RecoveryStore(Path.Combine(Path.GetDirectoryName(_layoutFile)!, "recovery"));
 
-    private RecoveryStore? _recovery;
+    /// <summary>Puts the unsaved work aside as it now is, or removes what was, once it is saved.</summary>
+    public void BackUp()
+    {
+        if (Recovery is not { } store || _path is null || _document is null)
+            return;
+        try
+        {
+            // What has just been typed counts, though the design hasn't caught up with it.
+            var xaml = _document.Encode(_xamlTimer.IsEnabled ? _xaml.Text : _draft ?? _document.Text);
+            store.Keep(_path, xaml, CodeDirty ? EncodeCode(_codeText!) : null, _saved, _codeSaved);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.EncoderFallbackException)
+        {
+            _status.Text = $"Could not keep a recovery copy: {e.Message}";
+        }
+    }
 
     private void SetUpRecovery()
     {
@@ -37,23 +52,6 @@ public sealed partial class MainWindow
 
     // The last chance before the designer goes down; the failure is left to take its course.
     private void BackUpOnFailure(object sender, DispatcherUnhandledExceptionEventArgs e) => BackUp();
-
-    /// <summary>Puts the unsaved work aside as it now is, or removes what was, once it is saved.</summary>
-    public void BackUp()
-    {
-        if (Recovery is not { } store || _path is null || _document is null)
-            return;
-        try
-        {
-            // What has just been typed counts, though the design hasn't caught up with it.
-            var xaml = _document.Encode(_xamlTimer.IsEnabled ? _xaml.Text : _draft ?? _document.Text);
-            store.Keep(_path, xaml, CodeDirty ? EncodeCode(_codeText!) : null, _saved, _codeSaved);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.EncoderFallbackException)
-        {
-            _status.Text = $"Could not keep a recovery copy: {e.Message}";
-        }
-    }
 
     /// <summary>Notes that a file just opened has work waiting for it.</summary>
     private void LookForBackup()
@@ -144,4 +142,6 @@ public sealed partial class MainWindow
             _status.Text = $"Could not restore: {e.Message}";
         }
     }
+
+    private enum Recover { Later, Restore, Discard }
 }

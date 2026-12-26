@@ -23,71 +23,6 @@ internal static partial class NativeMethods
     /// <summary>Leaves a window as active or inactive as it is.</summary>
     public const uint KeepActive = 0x0010;
 
-    /// <summary>Called for each window that <see cref="EnumWindows"/> finds.</summary>
-    /// <param name="window">The handle of the window.</param>
-    /// <param name="state">The value that was given to <see cref="EnumWindows"/>.</param>
-    /// <returns>True to go on to the next window; false to stop.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public delegate bool Each(IntPtr window, IntPtr state);
-
-    /// <summary>A rectangle, in screen coordinates.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    public struct Rect
-    {
-        /// <summary>The left edge.</summary>
-        public int Left;
-
-        /// <summary>The top edge.</summary>
-        public int Top;
-
-        /// <summary>The right edge.</summary>
-        public int Right;
-
-        /// <summary>The bottom edge.</summary>
-        public int Bottom;
-    }
-
-    /// <summary>What is known of a monitor.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    public struct MonitorInfo
-    {
-        /// <summary>The size of this structure, which must be set before it is used.</summary>
-        public int Size;
-
-        /// <summary>The whole of the monitor.</summary>
-        public Rect Monitor;
-
-        /// <summary>The part of the monitor that is not taken by the task bar.</summary>
-        public Rect Work;
-
-        /// <summary>The monitor's flags.</summary>
-        public uint Flags;
-    }
-
-    /// <summary>What is known of a process.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    public struct ProcessInformation
-    {
-        /// <summary>The exit status.</summary>
-        public IntPtr ExitStatus;
-
-        /// <summary>Where the process environment block is.</summary>
-        public IntPtr PebAddress;
-
-        /// <summary>The processors it may run on.</summary>
-        public IntPtr Affinity;
-
-        /// <summary>The priority.</summary>
-        public IntPtr Priority;
-
-        /// <summary>The process's id.</summary>
-        public IntPtr Id;
-
-        /// <summary>The id of the process that started it.</summary>
-        public IntPtr ParentId;
-    }
-
     /// <summary>Calls a function for each top-level window.</summary>
     /// <param name="each">The function to call.</param>
     /// <param name="state">A value to give it.</param>
@@ -170,4 +105,69 @@ internal static partial class NativeMethods
     [LibraryImport("ntdll.dll")]
     public static partial int NtQueryInformationProcess(
         IntPtr process, int what, ref ProcessInformation info, int size, out int written);
+
+    /// <summary>Called for each window that <see cref="EnumWindows"/> finds.</summary>
+    /// <param name="window">The handle of the window.</param>
+    /// <param name="state">The value that was given to <see cref="EnumWindows"/>.</param>
+    /// <returns>True to go on to the next window; false to stop.</returns>
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public delegate bool Each(IntPtr window, IntPtr state);
+
+    /// <summary>A rectangle, in screen coordinates.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Rect
+    {
+        /// <summary>The left edge.</summary>
+        public int Left;
+
+        /// <summary>The top edge.</summary>
+        public int Top;
+
+        /// <summary>The right edge.</summary>
+        public int Right;
+
+        /// <summary>The bottom edge.</summary>
+        public int Bottom;
+    }
+
+    /// <summary>What is known of a monitor.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MonitorInfo
+    {
+        /// <summary>The size of this structure, which must be set before it is used.</summary>
+        public int Size;
+
+        /// <summary>The whole of the monitor.</summary>
+        public Rect Monitor;
+
+        /// <summary>The part of the monitor that is not taken by the task bar.</summary>
+        public Rect Work;
+
+        /// <summary>The monitor's flags.</summary>
+        public uint Flags;
+    }
+
+    /// <summary>What is known of a process.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ProcessInformation
+    {
+        /// <summary>The exit status.</summary>
+        public IntPtr ExitStatus;
+
+        /// <summary>Where the process environment block is.</summary>
+        public IntPtr PebAddress;
+
+        /// <summary>The processors it may run on.</summary>
+        public IntPtr Affinity;
+
+        /// <summary>The priority.</summary>
+        public IntPtr Priority;
+
+        /// <summary>The process's id.</summary>
+        public IntPtr Id;
+
+        /// <summary>The id of the process that started it.</summary>
+        public IntPtr ParentId;
+    }
 }

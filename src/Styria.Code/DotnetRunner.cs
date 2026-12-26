@@ -34,11 +34,11 @@ public interface IDotnetRunner
 /// </summary>
 public sealed class DotnetRunner : IDotnetRunner
 {
-    /// <summary>What the rest of Styria runs <c>dotnet</c> with; tests put a fake here.</summary>
-    public static IDotnetRunner Default { get; set; } = new DotnetRunner();
-
     /// <summary>A generous limit for work that is not a build.</summary>
     public static readonly TimeSpan Query = TimeSpan.FromSeconds(90);
+
+    /// <summary>What the rest of Styria runs <c>dotnet</c> with; tests put a fake here.</summary>
+    public static IDotnetRunner Default { get; set; } = new DotnetRunner();
 
     /// <inheritdoc/>
     public async Task<DotnetResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, TimeSpan limit,

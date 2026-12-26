@@ -30,6 +30,15 @@ public sealed class TourOverlay : Panel
     private readonly Veil _veil = new() { IsHitTestVisible = false };
     private Rect _cardAt;
 
+    /// <summary>Raised when the user asks to go back, go on or leave, by a button or a key.</summary>
+    public event EventHandler<TourMove>? Asked;
+
+    /// <summary>Finds the control that a spot is, or null if it is not on screen.</summary>
+    public Func<TourSpot, Control?>? Where { get; set; }
+
+    /// <summary>Whether the highlighted part is on screen; false when the card is in the middle.</summary>
+    public bool IsHighlighting => _hole is not null;
+
     /// <summary>Makes the overlay, which is hidden until a card is shown.</summary>
     public TourOverlay()
     {
@@ -49,15 +58,6 @@ public sealed class TourOverlay : Panel
         Children.Add(_card);
         LayoutUpdated += (_, _) => Follow();
     }
-
-    /// <summary>Raised when the user asks to go back, go on or leave, by a button or a key.</summary>
-    public event EventHandler<TourMove>? Asked;
-
-    /// <summary>Finds the control that a spot is, or null if it is not on screen.</summary>
-    public Func<TourSpot, Control?>? Where { get; set; }
-
-    /// <summary>Whether the highlighted part is on screen; false when the card is in the middle.</summary>
-    public bool IsHighlighting => _hole is not null;
 
     /// <summary>Shows a card, and takes the keyboard.</summary>
     /// <param name="step">The card.</param>
@@ -86,6 +86,32 @@ public sealed class TourOverlay : Panel
     {
         IsVisible = false;
         _hole = null;
+    }
+
+    /// <summary>Where the card goes and which of its points sits there, given what is highlighted.</summary>
+    /// <param name="screen">The whole overlay.</param>
+    /// <param name="hole">What is highlighted, or null.</param>
+    /// <param name="card">The size of the card.</param>
+    /// <returns>The place, and the relative point of the card that is put there.</returns>
+    public static (Point At, RelativePoint Pivot) Place(Rect screen, Rect? hole, Size card)
+    {
+        var middle = (screen.Center, new RelativePoint(0.5, 0.5, RelativeUnit.Relative));
+        if (hole is not { } h)
+            return middle;
+        if (h.Width > screen.Width * 0.6 && h.Height > screen.Height * 0.6)
+            return (h.Center, middle.Item2);
+        var x = Math.Clamp(h.Center.X, screen.Left + card.Width / 2 + Gap, screen.Right - card.Width / 2 - Gap);
+        var y = Math.Clamp(h.Center.Y, screen.Top + card.Height / 2, screen.Bottom - card.Height / 2);
+        if (screen.Bottom - h.Bottom >= card.Height + Gap)
+            return (new Point(x, h.Bottom + Gap), new RelativePoint(0.5, 0, RelativeUnit.Relative));
+        if (h.Top - screen.Top >= card.Height + Gap)
+            return (new Point(x, h.Top - Gap), new RelativePoint(0.5, 1, RelativeUnit.Relative));
+        if (screen.Right - h.Right >= card.Width + 2 * Gap)
+            return (new Point(h.Right + Gap, y), new RelativePoint(0, 0.5, RelativeUnit.Relative));
+        if (h.Left - screen.Left >= card.Width + 2 * Gap)
+            return (new Point(h.Left - Gap, y), new RelativePoint(1, 0.5, RelativeUnit.Relative));
+        // Nothing beside it has room: over it, and it is large.
+        return (h.Center, middle.Item2);
     }
 
     /// <inheritdoc/>
@@ -130,32 +156,6 @@ public sealed class TourOverlay : Panel
         _veil.Show(_hole, Accent());
         _card.Arrange(_cardAt);
         return finalSize;
-    }
-
-    /// <summary>Where the card goes and which of its points sits there, given what is highlighted.</summary>
-    /// <param name="screen">The whole overlay.</param>
-    /// <param name="hole">What is highlighted, or null.</param>
-    /// <param name="card">The size of the card.</param>
-    /// <returns>The place, and the relative point of the card that is put there.</returns>
-    public static (Point At, RelativePoint Pivot) Place(Rect screen, Rect? hole, Size card)
-    {
-        var middle = (screen.Center, new RelativePoint(0.5, 0.5, RelativeUnit.Relative));
-        if (hole is not { } h)
-            return middle;
-        if (h.Width > screen.Width * 0.6 && h.Height > screen.Height * 0.6)
-            return (h.Center, middle.Item2);
-        var x = Math.Clamp(h.Center.X, screen.Left + card.Width / 2 + Gap, screen.Right - card.Width / 2 - Gap);
-        var y = Math.Clamp(h.Center.Y, screen.Top + card.Height / 2, screen.Bottom - card.Height / 2);
-        if (screen.Bottom - h.Bottom >= card.Height + Gap)
-            return (new Point(x, h.Bottom + Gap), new RelativePoint(0.5, 0, RelativeUnit.Relative));
-        if (h.Top - screen.Top >= card.Height + Gap)
-            return (new Point(x, h.Top - Gap), new RelativePoint(0.5, 1, RelativeUnit.Relative));
-        if (screen.Right - h.Right >= card.Width + 2 * Gap)
-            return (new Point(h.Right + Gap, y), new RelativePoint(0, 0.5, RelativeUnit.Relative));
-        if (h.Left - screen.Left >= card.Width + 2 * Gap)
-            return (new Point(h.Left - Gap, y), new RelativePoint(1, 0.5, RelativeUnit.Relative));
-        // Nothing beside it has room: over it, and it is large.
-        return (h.Center, middle.Item2);
     }
 
     // The layout may change under a card, as when a panel is dragged away: the highlight follows.

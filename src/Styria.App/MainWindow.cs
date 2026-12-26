@@ -101,6 +101,11 @@ public sealed partial class MainWindow : Window
     private int? _selected;
     private bool _syncing;
 
+    /// <summary>Whether the open file's project is waiting to be trusted, so that its code is not run.</summary>
+    public bool NeedsTrust => _untrusted is not null;
+
+    private bool Trying => _views.SelectedIndex == 1;
+
     /// <summary>Makes the window.</summary>
     /// <param name="path">The path of a form to open, or null.</param>
     /// <param name="layoutFile">Where the arrangement of the panels is kept, or null for the usual place.</param>
@@ -222,48 +227,6 @@ public sealed partial class MainWindow : Window
         SetUpTour();
     }
 
-    /// <summary>The title says which file is open, with a dot while it has unsaved changes.</summary>
-    private void ShowTitle() =>
-        Title = _path is null ? "Styria" : $"{(Dirty ? "● " : "")}{Path.GetFileName(_path)} - Styria";
-
-    /// <summary>What is on disk, if the file is there and differs from what was last read or written.</summary>
-    /// <returns>The bytes, or null if the file is not there or has not changed.</returns>
-    private byte[]? ChangedOnDisk()
-    {
-        if (_path is null || !File.Exists(_path))
-            return null;
-        if (new FileInfo(_path).Length > XamlDocument.MaxBytes)
-            throw new InvalidDataException("The file has become too large.");
-        var bytes = DiskFile.Read(_path, _saved);
-        return ReferenceEquals(bytes, _saved) ? null : bytes;
-    }
-
-    private void Ask(string question)
-    {
-        _conflictText.Text = question;
-        _conflict.IsVisible = true;
-    }
-
-    private async Task ChooseFile()
-    {
-        if (!await MayDiscard())
-            return;
-        // Start beside the file that is open; with none, where the system would.
-        var folder = Path.GetDirectoryName(_path) is { } beside
-            ? await StorageProvider.TryGetFolderFromPathAsync(beside)
-            : null;
-        var files = await Centered(() => StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            SuggestedStartLocation = folder,
-            FileTypeFilter = [XamlFiles],
-        }));
-        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
-        {
-            await PrepareAsync(path);
-            Open(path);
-        }
-    }
-
     /// <summary>Opens a form, asking first about unsaved changes.</summary>
     /// <param name="path">The path of the form.</param>
     public void Open(string path)
@@ -352,27 +315,6 @@ public sealed partial class MainWindow : Window
             // The loader throws many kinds of exception for XAML it can't make.
             CrashLog.Write(e, $"Could not open {path}");
             _status.Text = $"Could not open {Path.GetFileName(path)}: {e.Message}";
-        }
-    }
-
-    /// <summary>Whether the open file's project is waiting to be trusted, so that its code is not run.</summary>
-    public bool NeedsTrust => _untrusted is not null;
-
-    /// <summary>
-    /// Asks MSBuild where a trusted project's assembly is before the file is opened, so that
-    /// opening it does not hold the window up. Whatever is wrong with the project is told by Open.
-    /// </summary>
-    /// <param name="path">The path of the file.</param>
-    private static async Task PrepareAsync(string path)
-    {
-        try
-        {
-            if (ProjectFolderOf(path) is { } folder && TrustStore.Default.IsTrusted(folder.FullName))
-                await ProjectContext.PrepareAsync(path);
-        }
-        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException
-            or System.ComponentModel.Win32Exception or OperationCanceledException)
-        {
         }
     }
 
@@ -466,6 +408,136 @@ public sealed partial class MainWindow : Window
     /// <summary>Makes again the change that was taken back.</summary>
     public void Redo() => Step(_redo, _undo, "Redone");
 
+    /// <summary>Selects an element, or nothing.</summary>
+    /// <param name="id">The id of the element, or null.</param>
+    public void Select(int? id)
+    {
+        Choose(id, [], syncTree: true);
+    }
+
+    /// <summary>Shows the view that is chosen, the design, the XAML or the code.</summary>
+    public void ShowView()
+    {
+        CancelDrag();
+        ApplyTyping();
+        _designer.IsVisible = _views.SelectedIndex == 0;
+        _trial.IsVisible = Trying;
+        _xaml.IsVisible = _views.SelectedIndex == 2;
+        if (_code.IsVisible && _views.SelectedIndex != 3)
+        {
+            // Leaving the code is when it is worth seeing what it now has.
+            ScanCode();
+            ShowMissing();
+            ShowProperties();
+        }
+
+        _code.IsVisible = _views.SelectedIndex == 3;
+        // The XAML may have changed what the code can refer to.
+        if (_code.IsVisible)
+            MarkCodeErrors();
+        EnablePanes();
+        if (Trying && _document is not null)
+            _trial.Show(_document, _project, _path);
+        if (_xaml.IsVisible)
+            ShowXaml();
+        if (_code.IsVisible)
+            ShowCode();
+        ShowCaret();
+    }
+
+    // Keys are handled here, after the focused control, so that a text box keeps its own.
+    /// <summary>Answers the keys of the window.</summary>
+    /// <param name="e">The event data.</param>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Key == Key.Escape && (_press is not null || _sizing is not null))
+        {
+            CancelDrag();
+            e.Handled = true;
+            return;
+        }
+
+        // Nor are the Project panel's keys about the control selected on the design.
+        if (e.Source is Visual from && (from == _files || _files.IsVisualAncestorOf(from)))
+            return;
+        if (e.Handled || e.Source is TextBox || Trying || _code.IsVisible
+            || (e.Source as Visual)?.FindAncestorOfType<AvaloniaEdit.TextEditor>(true) is not null)
+            return;
+        if (ClipboardKey(e))
+        {
+        }
+        else if (e.Key == Key.Delete)
+            DeleteSelected();
+        else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Z)
+            Undo();
+        else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Y)
+            Redo();
+        else
+            return;
+        e.Handled = true;
+    }
+
+    /// <summary>The title says which file is open, with a dot while it has unsaved changes.</summary>
+    private void ShowTitle() =>
+        Title = _path is null ? "Styria" : $"{(Dirty ? "● " : "")}{Path.GetFileName(_path)} - Styria";
+
+    /// <summary>What is on disk, if the file is there and differs from what was last read or written.</summary>
+    /// <returns>The bytes, or null if the file is not there or has not changed.</returns>
+    private byte[]? ChangedOnDisk()
+    {
+        if (_path is null || !File.Exists(_path))
+            return null;
+        if (new FileInfo(_path).Length > XamlDocument.MaxBytes)
+            throw new InvalidDataException("The file has become too large.");
+        var bytes = DiskFile.Read(_path, _saved);
+        return ReferenceEquals(bytes, _saved) ? null : bytes;
+    }
+
+    private void Ask(string question)
+    {
+        _conflictText.Text = question;
+        _conflict.IsVisible = true;
+    }
+
+    private async Task ChooseFile()
+    {
+        if (!await MayDiscard())
+            return;
+        // Start beside the file that is open; with none, where the system would.
+        var folder = Path.GetDirectoryName(_path) is { } beside
+            ? await StorageProvider.TryGetFolderFromPathAsync(beside)
+            : null;
+        var files = await Centered(() => StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            SuggestedStartLocation = folder,
+            FileTypeFilter = [XamlFiles],
+        }));
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            await PrepareAsync(path);
+            Open(path);
+        }
+    }
+
+    /// <summary>
+    /// Asks MSBuild where a trusted project's assembly is before the file is opened, so that
+    /// opening it does not hold the window up. Whatever is wrong with the project is told by Open.
+    /// </summary>
+    /// <param name="path">The path of the file.</param>
+    private static async Task PrepareAsync(string path)
+    {
+        try
+        {
+            if (ProjectFolderOf(path) is { } folder && TrustStore.Default.IsTrusted(folder.FullName))
+                await ProjectContext.PrepareAsync(path);
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException
+            or System.ComponentModel.Win32Exception or OperationCanceledException)
+        {
+        }
+    }
+
     /// <summary>Makes an edit on a copy, and keeps it only if the copy can still be drawn.</summary>
     /// <param name="done">What the edit is called, for undo.</param>
     /// <param name="edit">Makes the change, giving the id to select afterward, or null.</param>
@@ -519,39 +591,6 @@ public sealed partial class MainWindow : Window
             CrashLog.Write(e, "Undo or redo failed");
             _status.Text = $"Could not go back: {e.Message}";
         }
-    }
-
-    // Keys are handled here, after the focused control, so that a text box keeps its own.
-    /// <summary>Answers the keys of the window.</summary>
-    /// <param name="e">The event data.</param>
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Key == Key.Escape && (_press is not null || _sizing is not null))
-        {
-            CancelDrag();
-            e.Handled = true;
-            return;
-        }
-
-        // Nor are the Project panel's keys about the control selected on the design.
-        if (e.Source is Visual from && (from == _files || _files.IsVisualAncestorOf(from)))
-            return;
-        if (e.Handled || e.Source is TextBox || Trying || _code.IsVisible
-            || (e.Source as Visual)?.FindAncestorOfType<AvaloniaEdit.TextEditor>(true) is not null)
-            return;
-        if (ClipboardKey(e))
-        {
-        }
-        else if (e.Key == Key.Delete)
-            DeleteSelected();
-        else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Z)
-            Undo();
-        else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Y)
-            Redo();
-        else
-            return;
-        e.Handled = true;
     }
 
     private void UpdateButtons()
@@ -791,13 +830,6 @@ public sealed partial class MainWindow : Window
         PlaceOutline();
     }
 
-    /// <summary>Selects an element, or nothing.</summary>
-    /// <param name="id">The id of the element, or null.</param>
-    public void Select(int? id)
-    {
-        Choose(id, [], syncTree: true);
-    }
-
     private void Choose(int? id, IEnumerable<int> others, bool syncTree)
     {
         _selected = id;
@@ -844,38 +876,6 @@ public sealed partial class MainWindow : Window
             Place(_outline, found);
         PlaceHandles(box);
         PlaceOthers(default);
-    }
-
-    private bool Trying => _views.SelectedIndex == 1;
-
-    /// <summary>Shows the view that is chosen, the design, the XAML or the code.</summary>
-    public void ShowView()
-    {
-        CancelDrag();
-        ApplyTyping();
-        _designer.IsVisible = _views.SelectedIndex == 0;
-        _trial.IsVisible = Trying;
-        _xaml.IsVisible = _views.SelectedIndex == 2;
-        if (_code.IsVisible && _views.SelectedIndex != 3)
-        {
-            // Leaving the code is when it is worth seeing what it now has.
-            ScanCode();
-            ShowMissing();
-            ShowProperties();
-        }
-
-        _code.IsVisible = _views.SelectedIndex == 3;
-        // The XAML may have changed what the code can refer to.
-        if (_code.IsVisible)
-            MarkCodeErrors();
-        EnablePanes();
-        if (Trying && _document is not null)
-            _trial.Show(_document, _project, _path);
-        if (_xaml.IsVisible)
-            ShowXaml();
-        if (_code.IsVisible)
-            ShowCode();
-        ShowCaret();
     }
 
     private List<GridProperty> EventLines(int id)

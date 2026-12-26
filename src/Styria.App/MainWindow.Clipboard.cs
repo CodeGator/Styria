@@ -19,44 +19,6 @@ public sealed partial class MainWindow
 
     private bool CanTake => CanChange && Tops().Count > 0;
 
-    /// <summary>The menu entries, made afresh for each menu they go in.</summary>
-    /// <returns>The menu entries.</returns>
-    private object[] ClipboardItems()
-    {
-        MenuItem Entry(string header, Key key, Func<bool> can, Action run)
-        {
-            var item = new MenuItem { Header = header, InputGesture = new KeyGesture(key, KeyModifiers.Control) };
-            item.Click += (_, _) => run();
-            _clipboardItems.Add((item, can));
-            item.IsEnabled = can();
-            return item;
-        }
-
-        return
-        [
-            Entry("Cu_t", Key.X, () => CanTake, async () => await CutSelected()),
-            Entry("_Copy", Key.C, () => CanTake, async () => await CopySelected()),
-            Entry("_Paste", Key.V, () => CanChange, async () => await Paste()),
-            Entry("D_uplicate", Key.D, () => CanTake, DuplicateSelected),
-        ];
-    }
-
-    private ContextMenu DesignMenu()
-    {
-        var delete = new MenuItem { Header = "_Delete", InputGesture = new KeyGesture(Key.Delete) };
-        delete.Click += (_, _) => DeleteSelected();
-        _clipboardItems.Add((delete, () => CanTake));
-        var menu = new ContextMenu { ItemsSource = ClipboardItems().Append(delete).Append(new Separator()).Concat(FormatItems()).ToList() };
-        menu.Opening += (_, _) => UpdateClipboardItems();
-        return menu;
-    }
-
-    private void UpdateClipboardItems()
-    {
-        foreach (var (item, can) in _clipboardItems)
-            item.IsEnabled = can();
-    }
-
     /// <summary>Copies the selected controls to the clipboard.</summary>
     /// <returns>True if anything was copied; otherwise, false.</returns>
     public async Task<bool> CopySelected()
@@ -136,6 +98,65 @@ public sealed partial class MainWindow
             Put("Duplicated", Copied(Tops()), beside: true);
     }
 
+    /// <summary>Moves the selected control a step, where it is free to be moved.</summary>
+    /// <param name="by">How far to move.</param>
+    public void Nudge(Vector by)
+    {
+        if (!CanTake || _preview is not { } preview)
+            return;
+        UpdateLayout();
+        var moving = Tops().Where(id => preview.IsFreelyPlaced(_document!, id)).ToList();
+        if (moving.Count == 0)
+        {
+            _status.Text = "Its panel decides where it goes. Drag it to change the order.";
+            return;
+        }
+
+        EditSelected("Moved", copy =>
+        {
+            foreach (var id in moving)
+                preview.Move(copy, id, by);
+        });
+    }
+
+    /// <summary>The menu entries, made afresh for each menu they go in.</summary>
+    /// <returns>The menu entries.</returns>
+    private object[] ClipboardItems()
+    {
+        MenuItem Entry(string header, Key key, Func<bool> can, Action run)
+        {
+            var item = new MenuItem { Header = header, InputGesture = new KeyGesture(key, KeyModifiers.Control) };
+            item.Click += (_, _) => run();
+            _clipboardItems.Add((item, can));
+            item.IsEnabled = can();
+            return item;
+        }
+
+        return
+        [
+            Entry("Cu_t", Key.X, () => CanTake, async () => await CutSelected()),
+            Entry("_Copy", Key.C, () => CanTake, async () => await CopySelected()),
+            Entry("_Paste", Key.V, () => CanChange, async () => await Paste()),
+            Entry("D_uplicate", Key.D, () => CanTake, DuplicateSelected),
+        ];
+    }
+
+    private ContextMenu DesignMenu()
+    {
+        var delete = new MenuItem { Header = "_Delete", InputGesture = new KeyGesture(Key.Delete) };
+        delete.Click += (_, _) => DeleteSelected();
+        _clipboardItems.Add((delete, () => CanTake));
+        var menu = new ContextMenu { ItemsSource = ClipboardItems().Append(delete).Append(new Separator()).Concat(FormatItems()).ToList() };
+        menu.Opening += (_, _) => UpdateClipboardItems();
+        return menu;
+    }
+
+    private void UpdateClipboardItems()
+    {
+        foreach (var (item, can) in _clipboardItems)
+            item.IsEnabled = can();
+    }
+
     private string Copied(IEnumerable<int> ids) => string.Join("\n", ids.Select(_document!.Fragment));
 
     private void Put(string done, string text, bool beside)
@@ -173,27 +194,6 @@ public sealed partial class MainWindow
         // Each went after the one before, so their ids still hold.
         if (pasted.Count > 1 && _selected == pasted[0])
             Choose(pasted[0], pasted.Skip(1), syncTree: true);
-    }
-
-    /// <summary>Moves the selected control a step, where it is free to be moved.</summary>
-    /// <param name="by">How far to move.</param>
-    public void Nudge(Vector by)
-    {
-        if (!CanTake || _preview is not { } preview)
-            return;
-        UpdateLayout();
-        var moving = Tops().Where(id => preview.IsFreelyPlaced(_document!, id)).ToList();
-        if (moving.Count == 0)
-        {
-            _status.Text = "Its panel decides where it goes. Drag it to change the order.";
-            return;
-        }
-
-        EditSelected("Moved", copy =>
-        {
-            foreach (var id in moving)
-                preview.Move(copy, id, by);
-        });
     }
 
     private bool ClipboardKey(KeyEventArgs e)

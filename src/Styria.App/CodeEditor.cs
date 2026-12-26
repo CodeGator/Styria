@@ -44,21 +44,22 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
     /// <summary>Where the caret is, counting from one.</summary>
     public (int Line, int Column) Caret => (_editor.TextArea.Caret.Line, _editor.TextArea.Caret.Column);
 
-    /// <summary>Puts the caret at a place counted from one, and brings it into view.</summary>
-    /// <param name="line">The line, from 1.</param>
-    /// <param name="column">The column, from 1.</param>
-    public void GoTo(int line, int column)
-    {
-        var at = Math.Clamp(line, 1, _editor.Document.LineCount);
-        var found = _editor.Document.GetLineByNumber(at);
-        _editor.CaretOffset = found.Offset + Math.Clamp(column - 1, 0, found.Length);
-        // The editor may only just have been shown, and has to be laid out before it can scroll.
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            _editor.ScrollTo(at, column);
-            _editor.TextArea.Focus();
-        }, Avalonia.Threading.DispatcherPriority.Background);
-    }
+    /// <summary>The user changed the text.</summary>
+    public event Action? Edited;
+
+    /// <summary>A position in the text was clicked.</summary>
+    public event Action<int>? Clicked;
+
+    /// <summary>The text being edited.</summary>
+    public string Text => _editor.Document.Text;
+
+    /// <summary>The errors now marked.</summary>
+    public IReadOnlyList<EditorError> Errors { get; private set; } = [];
+
+    /// <summary>The text that is lit up.</summary>
+    public string Highlighted => _editor.Document.GetText(_lit.Start, _lit.End - _lit.Start);
+
+    KnownLayer IBackgroundRenderer.Layer => KnownLayer.Selection;
 
     /// <summary>Makes an editor.</summary>
     /// <param name="language">The name of a highlighting definition, such as XML or C#.</param>
@@ -91,22 +92,21 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
         Child = new Panel { Children = { _editor, _messages } };
     }
 
-    /// <summary>The user changed the text.</summary>
-    public event Action? Edited;
-
-    /// <summary>A position in the text was clicked.</summary>
-    public event Action<int>? Clicked;
-
-    /// <summary>The text being edited.</summary>
-    public string Text => _editor.Document.Text;
-
-    /// <summary>The errors now marked.</summary>
-    public IReadOnlyList<EditorError> Errors { get; private set; } = [];
-
-    /// <summary>The text that is lit up.</summary>
-    public string Highlighted => _editor.Document.GetText(_lit.Start, _lit.End - _lit.Start);
-
-    KnownLayer IBackgroundRenderer.Layer => KnownLayer.Selection;
+    /// <summary>Puts the caret at a place counted from one, and brings it into view.</summary>
+    /// <param name="line">The line, from 1.</param>
+    /// <param name="column">The column, from 1.</param>
+    public void GoTo(int line, int column)
+    {
+        var at = Math.Clamp(line, 1, _editor.Document.LineCount);
+        var found = _editor.Document.GetLineByNumber(at);
+        _editor.CaretOffset = found.Offset + Math.Clamp(column - 1, 0, found.Length);
+        // The editor may only just have been shown, and has to be laid out before it can scroll.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _editor.ScrollTo(at, column);
+            _editor.TextArea.Focus();
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
 
     /// <summary>
     /// Makes the text this. Only the part that differs is replaced, so that the caret, the
@@ -162,17 +162,6 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
         }
     }
 
-    /// <summary>Hovering over a marked line gives its messages in full.</summary>
-    /// <param name="point">Where the pointer is.</param>
-    private void ShowTip(Point point)
-    {
-        var view = _editor.TextArea.TextView;
-        var line = view.GetPosition(point + view.ScrollOffset)?.Line
-            ?? view.GetVisualLineFromVisualTop(point.Y + view.ScrollOffset.Y)?.FirstDocumentLine.LineNumber;
-        var messages = string.Join("\n", Errors.Where(e => e.Line == line).Select(e => e.Message));
-        ToolTip.SetTip(view, messages.Length == 0 ? null : messages);
-    }
-
     /// <summary>Marks errors, replacing any marked before.</summary>
     /// <param name="errors">The errors to mark.</param>
     public void SetErrors(IReadOnlyList<EditorError> errors)
@@ -218,6 +207,17 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
             }
 
         }
+    }
+
+    /// <summary>Hovering over a marked line gives its messages in full.</summary>
+    /// <param name="point">Where the pointer is.</param>
+    private void ShowTip(Point point)
+    {
+        var view = _editor.TextArea.TextView;
+        var line = view.GetPosition(point + view.ScrollOffset)?.Line
+            ?? view.GetVisualLineFromVisualTop(point.Y + view.ScrollOffset.Y)?.FirstDocumentLine.LineNumber;
+        var messages = string.Join("\n", Errors.Where(e => e.Line == line).Select(e => e.Message));
+        ToolTip.SetTip(view, messages.Length == 0 ? null : messages);
     }
 
     /// <summary>

@@ -21,6 +21,63 @@ public sealed partial class MainWindow
     /// <summary>Where the arrangement of the panels is kept; with null it isn't.</summary>
     private string? _layoutFile;
 
+    /// <summary>How the panels are arranged now.</summary>
+    public SavedLayout Layout => Panels.Capture(_root!);
+
+    /// <summary>Puts the panels back where they started.</summary>
+    public void ResetLayout() => Arrange(Panels.Default);
+
+    /// <summary>Whether a panel is open.</summary>
+    /// <param name="name">The name of the panel.</param>
+    /// <returns>True if the panel is shown; otherwise, false.</returns>
+    public bool IsPanelShown(string name)
+    {
+        var panel = _panels!.All.First(p => p.Id == name);
+        return Under(_root!).Contains(panel)
+            || (_root!.Windows ?? []).Any(w => w.Layout is { } inner && Under(inner).Contains(panel));
+    }
+
+    /// <summary>Closes a panel.</summary>
+    /// <param name="name">The name of the panel.</param>
+    public void HidePanel(string name)
+    {
+        if (IsPanelShown(name))
+            _factory.HideDockable(_panels!.All.First(p => p.Id == name));
+    }
+
+    /// <summary>Brings a panel back if it was closed, and to the front if it is behind a tab.</summary>
+    /// <param name="name">The name of the panel.</param>
+    public void ShowPanel(string name)
+    {
+        var panel = _panels!.All.First(p => p.Id == name);
+        if (!IsPanelShown(name))
+        {
+            _factory.RestoreDockable(panel);
+            // Where it was may be gone; then it goes back in a place of its own at the side.
+            if (!IsPanelShown(name))
+            {
+                _root!.HiddenDockables?.Remove(panel);
+                var layout = Panels.Capture(_root);
+                var hidden = layout.Hidden.Where(h => h != name).ToArray();
+                var main = new SavedDock("split", Children:
+                    [layout.Main with { Proportion = 0.8 }, new SavedDock("tabs", 0.2, Panels: [name])]);
+                Arrange(layout with { Main = main, Hidden = hidden });
+            }
+        }
+
+        _factory.SetActiveDockable(panel);
+    }
+
+    /// <summary>Keeps the arrangement of the panels when the window closes.</summary>
+    /// <param name="e">The event data.</param>
+    protected override void OnClosed(EventArgs e)
+    {
+        if (_layoutFile is not null)
+            Panels.Write(_layoutFile, _root!);
+        CloseFloating();
+        base.OnClosed(e);
+    }
+
     private Control BuildDock(Control centre, params (string Name, Control View)[] views)
     {
         var panels = views.Select(v => new ToolPanel(v.Name, v.View)).ToList();
@@ -85,55 +142,8 @@ public sealed partial class MainWindow
             _factory.CloseWindow(window);
     }
 
-    /// <summary>Puts the panels back where they started.</summary>
-    public void ResetLayout() => Arrange(Panels.Default);
-
-    /// <summary>How the panels are arranged now.</summary>
-    public SavedLayout Layout => Panels.Capture(_root!);
-
-    /// <summary>Whether a panel is open.</summary>
-    /// <param name="name">The name of the panel.</param>
-    /// <returns>True if the panel is shown; otherwise, false.</returns>
-    public bool IsPanelShown(string name)
-    {
-        var panel = _panels!.All.First(p => p.Id == name);
-        return Under(_root!).Contains(panel)
-            || (_root!.Windows ?? []).Any(w => w.Layout is { } inner && Under(inner).Contains(panel));
-    }
-
     private static IEnumerable<IDockable> Under(IDock dock) =>
         (dock.VisibleDockables ?? []).SelectMany(d => d is IDock inner ? Under(inner).Prepend(d) : [d]);
-
-    /// <summary>Closes a panel.</summary>
-    /// <param name="name">The name of the panel.</param>
-    public void HidePanel(string name)
-    {
-        if (IsPanelShown(name))
-            _factory.HideDockable(_panels!.All.First(p => p.Id == name));
-    }
-
-    /// <summary>Brings a panel back if it was closed, and to the front if it is behind a tab.</summary>
-    /// <param name="name">The name of the panel.</param>
-    public void ShowPanel(string name)
-    {
-        var panel = _panels!.All.First(p => p.Id == name);
-        if (!IsPanelShown(name))
-        {
-            _factory.RestoreDockable(panel);
-            // Where it was may be gone; then it goes back in a place of its own at the side.
-            if (!IsPanelShown(name))
-            {
-                _root!.HiddenDockables?.Remove(panel);
-                var layout = Panels.Capture(_root);
-                var hidden = layout.Hidden.Where(h => h != name).ToArray();
-                var main = new SavedDock("split", Children:
-                    [layout.Main with { Proportion = 0.8 }, new SavedDock("tabs", 0.2, Panels: [name])]);
-                Arrange(layout with { Main = main, Hidden = hidden });
-            }
-        }
-
-        _factory.SetActiveDockable(panel);
-    }
 
     private Avalonia.Controls.MenuItem ViewMenu()
     {
@@ -161,16 +171,6 @@ public sealed partial class MainWindow
             hidden.IsEnabled = HiddenTools.Count > 0;
         };
         return view;
-    }
-
-    /// <summary>Keeps the arrangement of the panels when the window closes.</summary>
-    /// <param name="e">The event data.</param>
-    protected override void OnClosed(EventArgs e)
-    {
-        if (_layoutFile is not null)
-            Panels.Write(_layoutFile, _root!);
-        CloseFloating();
-        base.OnClosed(e);
     }
 
     /// <summary>

@@ -22,45 +22,8 @@ public sealed class ProjectContext
     private readonly LoadContext _context;
     private readonly string _output;
 
-    private ProjectContext(string directory, string output)
-    {
-        _directory = directory;
-        _output = output;
-        _built = File.GetLastWriteTimeUtc(output);
-        _context = new LoadContext(output);
-        foreach (var (_, name, path) in Recorded())
-            _context.Packaged[name] = path;
-        Assembly = _context.Load(output);
-
-        var avalonia = Assembly.GetReferencedAssemblies().FirstOrDefault(a => a.Name == "Avalonia.Base")?.Version;
-        var ours = typeof(AvaloniaObject).Assembly.GetName().Version!;
-        if (avalonia is not null && avalonia.Major != ours.Major)
-            throw new InvalidDataException(
-                $"The project uses Avalonia {avalonia.Major}; this designer can only draw Avalonia {ours.Major}.");
-
-        // The libraries too, before any XAML of the project's is read: one not yet loaded isn't found.
-        _ = OwnAssemblies.ToList();
-        _ = PackageAssemblies.ToList();
-        ForgetKnownTypes();
-    }
-
-    /// <summary>
-    /// Avalonia's XAML loader lists the assemblies there are when it first runs, and never looks
-    /// again. It has no way to ask it to, so what it keeps is cleared, to be made afresh. A test
-    /// with a library loaded late fails if a newer Avalonia keeps it differently.
-    /// </summary>
-    private static void ForgetKnownTypes()
-    {
-        var compiler = typeof(AvaloniaRuntimeXamlLoader).Assembly
-            .GetType("Avalonia.Markup.Xaml.XamlIl.AvaloniaXamlIlRuntimeCompiler");
-        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
-        foreach (var field in compiler?.GetFields(flags).Where(f => f.Name.StartsWith("_sre", StringComparison.Ordinal)
-            || f.Name == "_ignoresAccessChecksFromAttribute") ?? [])
-        {
-            if (!field.IsInitOnly)
-                field.SetValue(null, null);
-        }
-    }
+    /// <summary>Where each project's assembly goes, as MSBuild said when the project file was as it was then.</summary>
+    private static readonly Dictionary<string, (DateTime Written, string Output)> Outputs = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The project's assembly.</summary>
     public Assembly Assembly { get; }
@@ -76,31 +39,6 @@ public sealed class ProjectContext
                 if (TryLoad(name) is { } referenced)
                     yield return referenced;
             }
-        }
-    }
-
-    /// <summary>The assembly names of the referenced projects, which are usually their file names.</summary>
-    /// <returns>The assembly names.</returns>
-    private List<string> ReferencedProjects() => References("ProjectReference")
-        .Select(path => Path.GetFileNameWithoutExtension(path.Replace('\\', '/')))
-        .Where(n => n.Length > 0).Distinct().ToList();
-
-    /// <summary>What the project file itself asks for, of one kind.</summary>
-    /// <param name="kind">The kind of item.</param>
-    /// <returns>What the items name.</returns>
-    private List<string> References(string kind)
-    {
-        try
-        {
-            return Directory.GetFiles(_directory, "*.csproj")
-                .SelectMany(project => XDocument.Load(project).Descendants())
-                .Where(e => e.Name.LocalName == kind)
-                .Select(e => e.Attribute("Include")?.Value)
-                .OfType<string>().ToList();
-        }
-        catch (Exception e) when (e is IOException or System.Xml.XmlException or UnauthorizedAccessException)
-        {
-            return [];
         }
     }
 
@@ -124,33 +62,63 @@ public sealed class ProjectContext
         }
     }
 
-    private Assembly? TryLoad(string name)
+    /// <summary>Something that went wrong in reading the project, which the user may want to know of.</summary>
+    public string? Warning { get; private set; }
+
+    /// <summary>Whether the project has been built again since this was loaded from it.</summary>
+    public bool Outdated { get; private set; }
+
+    private ProjectContext(string directory, string output)
     {
-        try
-        {
-            return _context.LoadFromAssemblyName(new AssemblyName(name));
-        }
-        catch (Exception e) when (e is FileNotFoundException or FileLoadException or BadImageFormatException)
-        {
-            return null;
-        }
+        _directory = directory;
+        _output = output;
+        _built = File.GetLastWriteTimeUtc(output);
+        _context = new LoadContext(output);
+        foreach (var (_, name, path) in Recorded())
+            _context.Packaged[name] = path;
+        Assembly = _context.Load(output);
+
+        var avalonia = Assembly.GetReferencedAssemblies().FirstOrDefault(a => a.Name == "Avalonia.Base")?.Version;
+        var ours = typeof(AvaloniaObject).Assembly.GetName().Version!;
+        if (avalonia is not null && avalonia.Major != ours.Major)
+            throw new InvalidDataException(
+                $"The project uses Avalonia {avalonia.Major}; this designer can only draw Avalonia {ours.Major}.");
+
+        // The libraries too, before any XAML of the project's is read: one not yet loaded isn't found.
+        _ = OwnAssemblies.ToList();
+        _ = PackageAssemblies.ToList();
+        ForgetKnownTypes();
+    }
+
+    /// <summary>The project of the nearest folder above a file, or null if there is none.</summary>
+    /// <param name="xamlPath">The path of the file.</param>
+    /// <returns>The project, or null.</returns>
+    /// <remarks>Call <see cref="PrepareAsync"/> first where the caller must not wait on MSBuild.</remarks>
+    /// <exception cref="InvalidDataException">The project can't be used as it is.</exception>
+    public static ProjectContext? FindFor(string xamlPath) => ProjectOf(xamlPath) is { } project ? Open(project) : null;
+
+    /// <summary>The address the file has inside the built program, for the relative paths in it.</summary>
+    /// <param name="xamlPath">The path of the file.</param>
+    /// <returns>The address.</returns>
+    public Uri AddressOf(string xamlPath)
+    {
+        var relative = Path.GetRelativePath(_directory, Path.GetFullPath(xamlPath)).Replace('\\', '/');
+        return new Uri($"avares://{Assembly.GetName().Name}/{relative}");
     }
 
     /// <summary>
-    /// Which assemblies each package gives the project, and where they are, from the record that
-    /// restoring it leaves. A library's build doesn't copy them beside its own.
+    /// Asks MSBuild, without holding anything up, where the assembly of the project a file belongs
+    /// to will be, so that opening the file then has no need to wait for it.
     /// </summary>
-    /// <returns>Each package, its assembly and where it is.</returns>
-    private List<(string Package, string Assembly, string Path)> Recorded()
+    /// <param name="xamlPath">The path of the form.</param>
+    /// <param name="runner">Runs dotnet, or null to run the real one.</param>
+    /// <param name="cancel">Cancels the question.</param>
+    /// <exception cref="InvalidDataException">The project can't be read.</exception>
+    public static async Task PrepareAsync(string xamlPath, IDotnetRunner? runner = null, CancellationToken cancel = default)
     {
-        var found = ReadRecord(_directory, out var warning);
-        // What could not be read stays told, rather than the packages' controls quietly being missing.
-        Warning ??= warning;
-        return found;
+        if (ProjectOf(xamlPath) is { } project)
+            await OutputOfAsync(project, runner, cancel);
     }
-
-    /// <summary>Something that went wrong in reading the project, which the user may want to know of.</summary>
-    public string? Warning { get; private set; }
 
     internal static List<(string Package, string Assembly, string Path)> ReadRecord(string directory, out string? warning)
     {
@@ -189,8 +157,85 @@ public sealed class ProjectContext
         return found;
     }
 
-    /// <summary>Whether the project has been built again since this was loaded from it.</summary>
-    public bool Outdated { get; private set; }
+    /// <summary>A new copy of the project's application, with its resources and styles.</summary>
+    /// <returns>The application, or null if there is none.</returns>
+    internal Application? CreateApplication()
+    {
+        var type = Assembly.GetTypes().FirstOrDefault(t => !t.IsAbstract && t.IsSubclassOf(typeof(Application)));
+        if (type is null)
+            return null;
+        var application = (Application)Activator.CreateInstance(type)!;
+        application.Initialize();
+        return application;
+    }
+
+    /// <summary>
+    /// Avalonia's XAML loader lists the assemblies there are when it first runs, and never looks
+    /// again. It has no way to ask it to, so what it keeps is cleared, to be made afresh. A test
+    /// with a library loaded late fails if a newer Avalonia keeps it differently.
+    /// </summary>
+    private static void ForgetKnownTypes()
+    {
+        var compiler = typeof(AvaloniaRuntimeXamlLoader).Assembly
+            .GetType("Avalonia.Markup.Xaml.XamlIl.AvaloniaXamlIlRuntimeCompiler");
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
+        foreach (var field in compiler?.GetFields(flags).Where(f => f.Name.StartsWith("_sre", StringComparison.Ordinal)
+            || f.Name == "_ignoresAccessChecksFromAttribute") ?? [])
+        {
+            if (!field.IsInitOnly)
+                field.SetValue(null, null);
+        }
+    }
+
+    /// <summary>The assembly names of the referenced projects, which are usually their file names.</summary>
+    /// <returns>The assembly names.</returns>
+    private List<string> ReferencedProjects() => References("ProjectReference")
+        .Select(path => Path.GetFileNameWithoutExtension(path.Replace('\\', '/')))
+        .Where(n => n.Length > 0).Distinct().ToList();
+
+    /// <summary>What the project file itself asks for, of one kind.</summary>
+    /// <param name="kind">The kind of item.</param>
+    /// <returns>What the items name.</returns>
+    private List<string> References(string kind)
+    {
+        try
+        {
+            return Directory.GetFiles(_directory, "*.csproj")
+                .SelectMany(project => XDocument.Load(project).Descendants())
+                .Where(e => e.Name.LocalName == kind)
+                .Select(e => e.Attribute("Include")?.Value)
+                .OfType<string>().ToList();
+        }
+        catch (Exception e) when (e is IOException or System.Xml.XmlException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    private Assembly? TryLoad(string name)
+    {
+        try
+        {
+            return _context.LoadFromAssemblyName(new AssemblyName(name));
+        }
+        catch (Exception e) when (e is FileNotFoundException or FileLoadException or BadImageFormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Which assemblies each package gives the project, and where they are, from the record that
+    /// restoring it leaves. A library's build doesn't copy them beside its own.
+    /// </summary>
+    /// <returns>Each package, its assembly and where it is.</returns>
+    private List<(string Package, string Assembly, string Path)> Recorded()
+    {
+        var found = ReadRecord(_directory, out var warning);
+        // What could not be read stays told, rather than the packages' controls quietly being missing.
+        Warning ??= warning;
+        return found;
+    }
 
     /// <summary>The project file of the nearest folder above a file, or null if there is none.</summary>
     /// <param name="xamlPath">The path of the file.</param>
@@ -209,34 +254,6 @@ public sealed class ProjectContext
         }
 
         return null;
-    }
-
-    /// <summary>The project of the nearest folder above a file, or null if there is none.</summary>
-    /// <param name="xamlPath">The path of the file.</param>
-    /// <returns>The project, or null.</returns>
-    /// <remarks>Call <see cref="PrepareAsync"/> first where the caller must not wait on MSBuild.</remarks>
-    /// <exception cref="InvalidDataException">The project can't be used as it is.</exception>
-    public static ProjectContext? FindFor(string xamlPath) => ProjectOf(xamlPath) is { } project ? Open(project) : null;
-
-    /// <summary>The address the file has inside the built program, for the relative paths in it.</summary>
-    /// <param name="xamlPath">The path of the file.</param>
-    /// <returns>The address.</returns>
-    public Uri AddressOf(string xamlPath)
-    {
-        var relative = Path.GetRelativePath(_directory, Path.GetFullPath(xamlPath)).Replace('\\', '/');
-        return new Uri($"avares://{Assembly.GetName().Name}/{relative}");
-    }
-
-    /// <summary>A new copy of the project's application, with its resources and styles.</summary>
-    /// <returns>The application, or null if there is none.</returns>
-    internal Application? CreateApplication()
-    {
-        var type = Assembly.GetTypes().FirstOrDefault(t => !t.IsAbstract && t.IsSubclassOf(typeof(Application)));
-        if (type is null)
-            return null;
-        var application = (Application)Activator.CreateInstance(type)!;
-        application.Initialize();
-        return application;
     }
 
     private static ProjectContext Open(FileInfo project)
@@ -261,9 +278,6 @@ public sealed class ProjectContext
         }
     }
 
-    /// <summary>Where each project's assembly goes, as MSBuild said when the project file was as it was then.</summary>
-    private static readonly Dictionary<string, (DateTime Written, string Output)> Outputs = new(StringComparer.OrdinalIgnoreCase);
-
     private static string? KnownOutput(FileInfo project)
     {
         lock (Outputs)
@@ -272,20 +286,6 @@ public sealed class ProjectContext
                 ? known.Output
                 : null;
         }
-    }
-
-    /// <summary>
-    /// Asks MSBuild, without holding anything up, where the assembly of the project a file belongs
-    /// to will be, so that opening the file then has no need to wait for it.
-    /// </summary>
-    /// <param name="xamlPath">The path of the form.</param>
-    /// <param name="runner">Runs dotnet, or null to run the real one.</param>
-    /// <param name="cancel">Cancels the question.</param>
-    /// <exception cref="InvalidDataException">The project can't be read.</exception>
-    public static async Task PrepareAsync(string xamlPath, IDotnetRunner? runner = null, CancellationToken cancel = default)
-    {
-        if (ProjectOf(xamlPath) is { } project)
-            await OutputOfAsync(project, runner, cancel);
     }
 
     /// <summary>Where the project's assembly goes; only if not already told by <see cref="PrepareAsync"/> is it waited for.</summary>

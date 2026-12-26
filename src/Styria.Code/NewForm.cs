@@ -26,12 +26,6 @@ public static class NewForm
         return string.Join('.', parts.Select(Identifier).Prepend(root).Append(name).Where(p => p.Length > 0));
     }
 
-    private static string Identifier(string folder)
-    {
-        var clean = Regex.Replace(folder, @"\W", "_");
-        return clean.Length > 0 && char.IsDigit(clean[0]) ? "_" + clean : clean;
-    }
-
     /// <summary>The XAML of a new form.</summary>
     /// <param name="className">The full name of its class, or null for XAML with no code.</param>
     /// <param name="window">True for a window; false for a user control.</param>
@@ -95,6 +89,12 @@ public static class NewForm
         }
 
         return root.ToFullString();
+    }
+
+    private static string Identifier(string folder)
+    {
+        var clean = Regex.Replace(folder, @"\W", "_");
+        return clean.Length > 0 && char.IsDigit(clean[0]) ? "_" + clean : clean;
     }
 
     private static (string Space, string Name) Split(string className)

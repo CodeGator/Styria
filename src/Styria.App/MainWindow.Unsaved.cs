@@ -8,8 +8,6 @@ namespace Styria.App;
 /// <summary>Asking what to do with unsaved changes before they would be lost.</summary>
 public sealed partial class MainWindow
 {
-    private enum Unsaved { Cancel, Save, Discard }
-
     private bool _asking;
     private bool _closing;
 
@@ -138,4 +136,6 @@ public sealed partial class MainWindow
 
         return dialog.ShowDialog<T>(this);
     }
+
+    private enum Unsaved { Cancel, Save, Discard }
 }

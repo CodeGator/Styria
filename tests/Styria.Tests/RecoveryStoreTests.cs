@@ -9,6 +9,11 @@ public class RecoveryStoreTests : IDisposable
     private readonly string _form;
     private readonly RecoveryStore _store;
 
+    private static readonly byte[] Saved = Bytes("<Window />");
+    private static readonly byte[] SavedCode = Bytes("class A;");
+
+    private string BackupFile => _store.FileFor(_form);
+
     public RecoveryStoreTests()
     {
         _form = Path.Combine(_folder, "Form.axaml");
@@ -21,13 +26,6 @@ public class RecoveryStoreTests : IDisposable
         Directory.Delete(_folder, true);
         GC.SuppressFinalize(this);
     }
-
-    private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
-
-    private static readonly byte[] Saved = Bytes("<Window />");
-    private static readonly byte[] SavedCode = Bytes("class A;");
-
-    private string BackupFile => _store.FileFor(_form);
 
     [Fact]
     public void Unsaved_work_is_put_aside_and_read_back()
@@ -136,4 +134,6 @@ public class RecoveryStoreTests : IDisposable
         Assert.ThrowsAny<IOException>(() => new RecoveryStore(blocked)
             .Keep(_form, Bytes("<Window Title='x' />"), null, Saved, SavedCode));
     }
+
+    private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
 }

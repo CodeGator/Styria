@@ -21,10 +21,6 @@ public sealed partial class CodeEditor
     /// <summary>The look for suggestions under way or last done; when it ends, they are on offer or there are none.</summary>
     public Task Completing { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Starts a look for suggestions; <see cref="Completing"/> ends when this and any look begun before it have.</summary>
-    /// <param name="trigger">The character just typed, or null if suggestions were asked for.</param>
-    private void Begin(char? trigger = null) => Completing = Task.WhenAll(Completing, Complete(trigger));
-
     /// <summary>Has suggestions come from a source, as the user types.</summary>
     /// <param name="suggest">Given the text, the caret and the character just typed, if any.</param>
     /// <param name="after">What, besides a letter, brings suggestions up when typed.</param>
@@ -103,6 +99,10 @@ public sealed partial class CodeEditor
         if (typed.Length > 0)
             window.CompletionList.SelectItem(typed);
     }
+
+    /// <summary>Starts a look for suggestions; <see cref="Completing"/> ends when this and any look begun before it have.</summary>
+    /// <param name="trigger">The character just typed, or null if suggestions were asked for.</param>
+    private void Begin(char? trigger = null) => Completing = Task.WhenAll(Completing, Complete(trigger));
 
     private sealed class Entry(CodeEditor owner, Suggestion suggestion) : ICompletionData
     {

@@ -21,11 +21,6 @@ public sealed partial class XamlPreview
 {
     private static readonly string[] MarkupExtensions = ["Binding", "StaticResource", "DynamicResource"];
 
-    private enum Place { Nowhere, Element, EndTag, Attribute, Value }
-
-    private sealed record Caret(
-        Place Place, int Start, string Element, string Attribute, List<string> Open, HashSet<string> Written);
-
     /// <summary>
     /// What could be typed at a position. The text is read as it stands, since it is seldom sound
     /// XML while it is being typed.
@@ -255,4 +250,9 @@ public sealed partial class XamlPreview
 
     [GeneratedRegex("""\bx:Key\s*=\s*["']([^"'<{]*)["']""")]
     private static partial Regex Keys();
+
+    private enum Place { Nowhere, Element, EndTag, Attribute, Value }
+
+    private sealed record Caret(
+        Place Place, int Start, string Element, string Attribute, List<string> Open, HashSet<string> Written);
 }

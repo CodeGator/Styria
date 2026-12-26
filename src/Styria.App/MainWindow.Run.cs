@@ -17,6 +17,30 @@ public sealed partial class MainWindow
     /// <summary>The look at whether the project is a program or a library.</summary>
     public Task Checking { get; private set; } = Task.CompletedTask;
 
+    private static string AvaloniaVersion =>
+        typeof(Avalonia.Application).Assembly.GetName().Version!.ToString(3);
+
+    /// <summary>What the status line says.</summary>
+    public string Status => _status.Text ?? "";
+
+    private IntPtr WindowHandle => TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+
+    /// <summary>The run that is under way or last done; it ends when the app does.</summary>
+    public Task Running { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Stops the app that is running, if there is one.</summary>
+    public void StopApp()
+    {
+        try
+        {
+            _run.Stop();
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            _status.Text = $"Could not stop the app: {e.Message}";
+        }
+    }
+
     private void UpdateRunButtons()
     {
         var project = ProjectFile();
@@ -77,34 +101,10 @@ public sealed partial class MainWindow
         UpdateRunButtons();
     }
 
-    private static string AvaloniaVersion =>
-        typeof(Avalonia.Application).Assembly.GetName().Version!.ToString(3);
-
-    /// <summary>What the status line says.</summary>
-    public string Status => _status.Text ?? "";
-
-    private IntPtr WindowHandle => TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-
-    /// <summary>The run that is under way or last done; it ends when the app does.</summary>
-    public Task Running { get; private set; } = Task.CompletedTask;
-
     private void Run(bool formOnly)
     {
         if (Running.IsCompleted)
             Running = RunAsync(formOnly);
-    }
-
-    /// <summary>Stops the app that is running, if there is one.</summary>
-    public void StopApp()
-    {
-        try
-        {
-            _run.Stop();
-        }
-        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            _status.Text = $"Could not stop the app: {e.Message}";
-        }
     }
 
     /// <summary>Builds the project and runs its app, or only the form being edited.</summary>

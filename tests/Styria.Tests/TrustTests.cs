@@ -9,17 +9,6 @@ namespace Styria.Tests;
 /// <summary>The tests open the sample projects without being asked; the ones below use stores of their own.</summary>
 internal static class TrustEverything
 {
-    private sealed class Store() : TrustStore(null)
-    {
-        private readonly HashSet<string> _untrusted = new(StringComparer.OrdinalIgnoreCase);
-
-        public void Distrust(string folder) => _untrusted.Add(Normal(folder));
-
-        private static string Normal(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-
-        public override bool IsTrusted(string folder) => !_untrusted.Contains(Normal(folder)) || base.IsTrusted(folder);
-    }
-
     private static readonly Store Everything = new();
 
     [ModuleInitializer]
@@ -28,16 +17,21 @@ internal static class TrustEverything
     /// <summary>Takes a folder out of what is trusted, until it is trusted by the window; no other test looks at it.</summary>
     /// <param name="folder">The path of the folder.</param>
     internal static void Distrust(string folder) => Everything.Distrust(folder);
+
+    private sealed class Store() : TrustStore(null)
+    {
+        private readonly HashSet<string> _untrusted = new(StringComparer.OrdinalIgnoreCase);
+
+        public void Distrust(string folder) => _untrusted.Add(Normal(folder));
+
+        public override bool IsTrusted(string folder) => !_untrusted.Contains(Normal(folder)) || base.IsTrusted(folder);
+
+        private static string Normal(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+    }
 }
 
 public class TrustTests
 {
-    private static string Temporary()
-    {
-        var folder = Directory.CreateTempSubdirectory("styria-trust").FullName;
-        return folder;
-    }
-
     [Fact]
     public void Nothing_is_trusted_until_it_is_said_to_be_and_that_is_remembered()
     {
@@ -106,4 +100,10 @@ public class TrustTests
             Directory.Delete(folder, true);
         }
     }, CancellationToken.None);
+
+    private static string Temporary()
+    {
+        var folder = Directory.CreateTempSubdirectory("styria-trust").FullName;
+        return folder;
+    }
 }

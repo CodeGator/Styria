@@ -25,6 +25,8 @@ public sealed partial class MainWindow
     private readonly TextBlock _errorText = new();
     private readonly TextBlock _caretText = new() { MinWidth = 90 };
 
+    private GuideWindow? _guide;
+
     private Menu BuildMenu()
     {
         var newWindow = Item("_Window…", new KeyGesture(Key.N, KeyModifiers.Control), async () => await ChooseNew(window: true));
@@ -66,8 +68,6 @@ public sealed partial class MainWindow
         if (preferences.TourRequested)
             await StartTour();
     }
-
-    private GuideWindow? _guide;
 
     /// <summary>Opens the user guide, which stays open beside the work, or brings it to the front.</summary>
     private void ShowGuide()

@@ -38,8 +38,6 @@ public class TrustStore
         }
     }
 
-    private static string Normal(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-
     /// <summary>Whether a folder is trusted.</summary>
     /// <param name="folder">The path of the folder.</param>
     /// <returns>True if the folder is trusted; otherwise, false.</returns>
@@ -56,4 +54,6 @@ public class TrustStore
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_file))!);
         SafeFile.Write(_file, JsonSerializer.SerializeToUtf8Bytes(_folders.Order(StringComparer.OrdinalIgnoreCase).ToArray()));
     }
+
+    private static string Normal(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
 }

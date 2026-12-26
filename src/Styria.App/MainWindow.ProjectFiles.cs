@@ -18,6 +18,21 @@ public sealed partial class MainWindow
 
     private string? _listedRoot;
 
+    /// <summary>The forms the Project panel lists, from the project's folder.</summary>
+    public IReadOnlyList<string> ProjectForms =>
+        _listed.Split('|').Skip(1).Select(f => f.Replace('\\', '/')).ToList();
+
+    /// <summary>Goes to another of the project's forms, asking first about unsaved changes.</summary>
+    /// <param name="path">The path of the form.</param>
+    public async Task OpenFromProject(string path)
+    {
+        if (!string.Equals(Path.GetFullPath(path), _path, StringComparison.OrdinalIgnoreCase) && await MayDiscard())
+        {
+            await PrepareAsync(path);
+            Open(path);
+        }
+    }
+
     private void SetUpProjectFiles()
     {
         _files.DoubleTapped += async (_, e) =>
@@ -33,17 +48,6 @@ public sealed partial class MainWindow
                 await OpenFromProject(path);
             }
         };
-    }
-
-    /// <summary>Goes to another of the project's forms, asking first about unsaved changes.</summary>
-    /// <param name="path">The path of the form.</param>
-    public async Task OpenFromProject(string path)
-    {
-        if (!string.Equals(Path.GetFullPath(path), _path, StringComparison.OrdinalIgnoreCase) && await MayDiscard())
-        {
-            await PrepareAsync(path);
-            Open(path);
-        }
     }
 
     /// <summary>
@@ -130,8 +134,4 @@ public sealed partial class MainWindow
             MarkOpenFile(item.Items);
         }
     }
-
-    /// <summary>The forms the Project panel lists, from the project's folder.</summary>
-    public IReadOnlyList<string> ProjectForms =>
-        _listed.Split('|').Skip(1).Select(f => f.Replace('\\', '/')).ToList();
 }

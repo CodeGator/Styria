@@ -17,6 +17,10 @@ public static class FormHost
 {
     private static readonly string[] AvaloniaPackages = ["Avalonia", "Avalonia.Desktop", "Avalonia.Themes.Fluent"];
 
+    // Where it is made is the user's own: in a shared temporary folder another user could have made it
+    // first, with a project of theirs in it, to be built and run as this one.
+    private const UnixFileMode PrivateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+
     /// <summary>Writes an app to show a form in.</summary>
     /// <param name="projectFile">The path of the project file.</param>
     /// <param name="className">The form's full class name.</param>
@@ -51,14 +55,6 @@ public static class FormHost
         return file;
     }
 
-    private static string CreatePrivate(string path) => (OperatingSystem.IsWindows()
-        ? Directory.CreateDirectory(path)
-        : Directory.CreateDirectory(path, PrivateMode)).FullName;
-
-    // Where it is made is the user's own: in a shared temporary folder another user could have made it
-    // first, with a project of theirs in it, to be built and run as this one.
-    private const UnixFileMode PrivateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-
     /// <summary>The folder the app for a form is written to: the same for the same form, and the user's alone.</summary>
     /// <param name="projectFile">The path of the project file.</param>
     /// <param name="className">The form's full class name.</param>
@@ -70,7 +66,20 @@ public static class FormHost
         return Path.Combine(own.Length > 0 ? own : Path.GetTempPath(), "Styria", "run", key);
     }
 
-    private sealed record Borrowed(string Project, string Assembly, string Class);
+    internal static async Task<string> QueryAsync(string project, params string[] arguments)
+    {
+        string[] command = ["msbuild", Path.GetFileName(project), .. arguments];
+        var result = await DotnetRunner.Default.RunAsync(Path.GetDirectoryName(project)!, command, DotnetRunner.Query);
+        return result.Succeeded
+            ? result.Output
+            : throw new InvalidDataException(result.TimedOut
+                ? $"Reading {Path.GetFileName(project)} took too long."
+                : $"MSBuild could not read {Path.GetFileName(project)}.");
+    }
+
+    private static string CreatePrivate(string path) => (OperatingSystem.IsWindows()
+        ? Directory.CreateDirectory(path)
+        : Directory.CreateDirectory(path, PrivateMode)).FullName;
 
     private static string Program(string assembly, string className, Borrowed? app)
     {
@@ -147,17 +156,6 @@ public static class FormHost
             .Select(i => i.GetProperty("Version").GetString())
             .FirstOrDefault() ?? "";
         return (framework, properties.GetProperty("AssemblyName").GetString()!, version);
-    }
-
-    internal static async Task<string> QueryAsync(string project, params string[] arguments)
-    {
-        string[] command = ["msbuild", Path.GetFileName(project), .. arguments];
-        var result = await DotnetRunner.Default.RunAsync(Path.GetDirectoryName(project)!, command, DotnetRunner.Query);
-        return result.Succeeded
-            ? result.Output
-            : throw new InvalidDataException(result.TimedOut
-                ? $"Reading {Path.GetFileName(project)} took too long."
-                : $"MSBuild could not read {Path.GetFileName(project)}.");
     }
 
     /// <summary>
@@ -237,4 +235,6 @@ public static class FormHost
 
         return null;
     }
+
+    private sealed record Borrowed(string Project, string Assembly, string Class);
 }

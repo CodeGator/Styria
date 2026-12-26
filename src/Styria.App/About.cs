@@ -71,10 +71,6 @@ public static partial class About
             .OrderBy(p => p.Shown.TrimStart('@'), StringComparer.OrdinalIgnoreCase).ToList())).ToList();
     }
 
-    [System.Text.RegularExpressions.GeneratedRegex(
-        @"^- \*\*(\[(?<linked>[^\]]+)\]\((?<url>[^)]+)\)|(?<name>[^*\[]+))\*\*( \(\[(?<handle>[^\]]+)\]\((?<handleUrl>[^)]+)\)\))?: (?<role>.+)$")]
-    private static partial System.Text.RegularExpressions.Regex CreditLine();
-
     /// <summary>The open-source packages the program is made from, from A to Z.</summary>
     /// <returns>The packages.</returns>
     public static IReadOnlyList<Component> Components()
@@ -91,4 +87,8 @@ public static partial class About
             "The icons in the toolbox.", reader.ReadToEnd()));
         return found.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^- \*\*(\[(?<linked>[^\]]+)\]\((?<url>[^)]+)\)|(?<name>[^*\[]+))\*\*( \(\[(?<handle>[^\]]+)\]\((?<handleUrl>[^)]+)\)\))?: (?<role>.+)$")]
+    private static partial System.Text.RegularExpressions.Regex CreditLine();
 }

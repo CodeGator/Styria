@@ -4,18 +4,6 @@ namespace Styria.Tests;
 
 public class DotnetRunnerTests
 {
-    private sealed class Fake(DotnetResult result) : IDotnetRunner
-    {
-        public IReadOnlyList<string>? Arguments { get; private set; }
-
-        public Task<DotnetResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, TimeSpan limit,
-            CancellationToken cancel = default)
-        {
-            Arguments = arguments;
-            return Task.FromResult(result);
-        }
-    }
-
     [Fact]
     public async Task The_real_runner_gathers_both_streams_and_the_exit_code()
     {
@@ -75,33 +63,22 @@ public class DotnetRunnerTests
         Assert.Equal(program, await ProjectRun.CanRunAsync("C:/x/App.csproj", fake));
         Assert.Equal("msbuild", fake.Arguments![0]);
     }
-}
 
-public class ProjectPrepareTests
-{
-    private sealed class Counting(Func<DotnetResult> answer) : IDotnetRunner
+    private sealed class Fake(DotnetResult result) : IDotnetRunner
     {
-        public int Runs { get; private set; }
+        public IReadOnlyList<string>? Arguments { get; private set; }
 
         public Task<DotnetResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, TimeSpan limit,
             CancellationToken cancel = default)
         {
-            Runs++;
-            return Task.FromResult(answer());
+            Arguments = arguments;
+            return Task.FromResult(result);
         }
     }
+}
 
-    private static (string Folder, string Xaml) Project()
-    {
-        var folder = Directory.CreateTempSubdirectory("styria-prepare").FullName;
-        File.WriteAllText(Path.Combine(folder, "App.csproj"), "<Project />");
-        var xaml = Path.Combine(folder, "Form.axaml");
-        File.WriteAllText(xaml, "<Window />");
-        return (folder, xaml);
-    }
-
-    private static DotnetResult Says(string json) => new(0, json, "", false);
-
+public class ProjectPrepareTests
+{
     [Fact]
     public async Task Where_the_assembly_goes_is_asked_once_until_the_project_file_changes()
     {
@@ -175,6 +152,29 @@ public class ProjectPrepareTests
             Directory.Delete(folder, true);
         }
     }
+
+    private static (string Folder, string Xaml) Project()
+    {
+        var folder = Directory.CreateTempSubdirectory("styria-prepare").FullName;
+        File.WriteAllText(Path.Combine(folder, "App.csproj"), "<Project />");
+        var xaml = Path.Combine(folder, "Form.axaml");
+        File.WriteAllText(xaml, "<Window />");
+        return (folder, xaml);
+    }
+
+    private static DotnetResult Says(string json) => new(0, json, "", false);
+
+    private sealed class Counting(Func<DotnetResult> answer) : IDotnetRunner
+    {
+        public int Runs { get; private set; }
+
+        public Task<DotnetResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, TimeSpan limit,
+            CancellationToken cancel = default)
+        {
+            Runs++;
+            return Task.FromResult(answer());
+        }
+    }
 }
 
 public class FormHostFolderTests
@@ -194,18 +194,6 @@ public class FormHostFolderTests
 
 public class PackageRecordTests
 {
-    private static string Project(string? record)
-    {
-        var folder = Directory.CreateTempSubdirectory("styria-record").FullName;
-        if (record is not null)
-        {
-            Directory.CreateDirectory(Path.Combine(folder, "obj"));
-            File.WriteAllText(Path.Combine(folder, "obj", "project.assets.json"), record);
-        }
-
-        return folder;
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("""{"packageFolders":{},"libraries":{},"targets":{"net11.0":{}}}""")]
@@ -282,6 +270,18 @@ public class PackageRecordTests
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    private static string Project(string? record)
+    {
+        var folder = Directory.CreateTempSubdirectory("styria-record").FullName;
+        if (record is not null)
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "obj"));
+            File.WriteAllText(Path.Combine(folder, "obj", "project.assets.json"), record);
+        }
+
+        return folder;
     }
 }
 

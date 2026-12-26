@@ -10,13 +10,13 @@ public sealed partial class MainWindow
 {
     private CodeHelp? _help;
 
+    private string? _helpFor;
+
     /// <summary>The reading of the project that is under way or done, if the file has code.</summary>
     public Task CodeHelpLoading { get; private set; } = Task.CompletedTask;
 
     /// <summary>The last check of the code for errors.</summary>
     public Task CodeChecking { get; private set; } = Task.CompletedTask;
-
-    private string? _helpFor;
 
     private void ForgetCodeHelp()
     {

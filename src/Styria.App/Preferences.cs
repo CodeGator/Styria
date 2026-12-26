@@ -30,6 +30,19 @@ public sealed class Preferences
     public static Preferences Default { get; set; } = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "preferences.json"));
 
+    /// <summary>The theme the designer wears.</summary>
+    public AppTheme Theme { get; set; }
+
+    /// <summary>Whether the welcome tour has been shown, so that it isn't again unasked.</summary>
+    public bool TourSeen
+    {
+        get => _tourSeen ?? false;
+        set => _tourSeen = value;
+    }
+
+    /// <summary>Whether the user, or the program, has ever said if the tour has been seen.</summary>
+    public bool TourRecorded => _tourSeen is not null;
+
     /// <summary>Reads the preferences in a file, or the usual ones if there are none that can be read.</summary>
     /// <param name="file">Where the preferences are kept between runs, or null to keep them for this run only.</param>
     public Preferences(string? file)
@@ -52,19 +65,6 @@ public sealed class Preferences
             _tourSeen = null;
         }
     }
-
-    /// <summary>The theme the designer wears.</summary>
-    public AppTheme Theme { get; set; }
-
-    /// <summary>Whether the welcome tour has been shown, so that it isn't again unasked.</summary>
-    public bool TourSeen
-    {
-        get => _tourSeen ?? false;
-        set => _tourSeen = value;
-    }
-
-    /// <summary>Whether the user, or the program, has ever said if the tour has been seen.</summary>
-    public bool TourRecorded => _tourSeen is not null;
 
     /// <summary>Has the application wear a theme.</summary>
     /// <param name="theme">The theme to wear.</param>

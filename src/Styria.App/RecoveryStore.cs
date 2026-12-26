@@ -72,14 +72,6 @@ public sealed class RecoveryStore(string folder)
             Forget(kept.File);
     }
 
-    private void Forget(string file)
-    {
-        if (_kept?.File != file)
-            return;
-        Delete(file);
-        _kept = null;
-    }
-
     /// <summary>The backup waiting for a file that has just been opened, if there is work in it that is not already in the files.</summary>
     /// <param name="path">The path of the form.</param>
     /// <param name="xamlSaved">The XAML as it is on disk.</param>
@@ -104,18 +96,6 @@ public sealed class RecoveryStore(string folder)
     /// <param name="path">The path of the form.</param>
     public void Discard(string path) => Delete(FileFor(path));
 
-    private static void Delete(string file)
-    {
-        try
-        {
-            File.Delete(file);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // Then it is offered again, which does no harm.
-        }
-    }
-
     /// <summary>Whether a file is other than it was when the work in the backup was begun.</summary>
     /// <param name="path">The path of the form.</param>
     /// <param name="kept">The code that was kept, or null.</param>
@@ -130,6 +110,26 @@ public sealed class RecoveryStore(string folder)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return true;
+        }
+    }
+
+    private void Forget(string file)
+    {
+        if (_kept?.File != file)
+            return;
+        Delete(file);
+        _kept = null;
+    }
+
+    private static void Delete(string file)
+    {
+        try
+        {
+            File.Delete(file);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Then it is offered again, which does no harm.
         }
     }
 }

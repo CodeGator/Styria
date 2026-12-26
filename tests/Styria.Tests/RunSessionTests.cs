@@ -5,15 +5,6 @@ namespace Styria.Tests;
 
 public class RunSessionTests
 {
-    private static Process Sleeper()
-    {
-        var start = OperatingSystem.IsWindows()
-            ? new ProcessStartInfo("powershell", ["-NoProfile", "-Command", "Start-Sleep 60"])
-            : new ProcessStartInfo("sleep", ["60"]);
-        start.CreateNoWindow = true;
-        return Process.Start(start)!;
-    }
-
     [Fact]
     public void A_run_is_busy_from_its_beginning_to_its_end()
     {
@@ -122,5 +113,14 @@ public class RunSessionTests
         run.Stop();
         Assert.False(run.Stopped);
         Assert.Equal("Hello closed.", run.Outcome("Hello", 0));
+    }
+
+    private static Process Sleeper()
+    {
+        var start = OperatingSystem.IsWindows()
+            ? new ProcessStartInfo("powershell", ["-NoProfile", "-Command", "Start-Sleep 60"])
+            : new ProcessStartInfo("sleep", ["60"]);
+        start.CreateNoWindow = true;
+        return Process.Start(start)!;
     }
 }

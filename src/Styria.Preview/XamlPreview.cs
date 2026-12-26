@@ -19,17 +19,19 @@ public sealed partial class XamlPreview
     private Uri? _source;
     private readonly Dictionary<(int Line, int Column), int> _elements;
 
-    private XamlPreview(XamlDocument document)
-    {
-        _elements = document.Elements.ToDictionary(e => (e.Line, e.Column), e => e.Id);
-        Root = null!;
-    }
+    private ThemeVariant? _themeAsked;
 
     /// <summary>The control to put on the canvas.</summary>
     public Control Root { get; private set; }
 
     /// <summary>The control that stands for the file's root, whose size is the design's.</summary>
     public Control Surface { get; private set; } = null!;
+
+    private XamlPreview(XamlDocument document)
+    {
+        _elements = document.Elements.ToDictionary(e => (e.Line, e.Column), e => e.Id);
+        Root = null!;
+    }
 
     /// <summary>Overrides the theme the project's application asks for, or restores it.</summary>
     /// <param name="variant">The theme, or null to restore the project's own.</param>
@@ -38,8 +40,6 @@ public sealed partial class XamlPreview
         if (Root is ThemeVariantScope scope)
             scope.RequestedThemeVariant = variant ?? _themeAsked;
     }
-
-    private ThemeVariant? _themeAsked;
 
     /// <summary>Loads a copy of the document. Call on the UI thread.</summary>
     /// <remarks>
@@ -106,6 +106,65 @@ public sealed partial class XamlPreview
         return preview;
     }
 
+    /// <summary>The element an object was made from, if it was made from this document.</summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The element's id, or null.</returns>
+    public int? ElementOf(object value)
+    {
+        var info = XamlSourceInfo.GetXamlSourceInfo(value);
+        return info is not null && info.SourceUri == _source
+            && _elements.TryGetValue((info.LineNumber, info.LinePosition), out var id)
+            ? id
+            : null;
+    }
+
+    /// <summary>The control drawn for an element, if it has one.</summary>
+    /// <param name="elementId">The id of the element.</param>
+    /// <returns>The control, or null.</returns>
+    public Control? ControlFor(int elementId) =>
+        Root.GetVisualDescendants().Prepend(Root).OfType<Control>().FirstOrDefault(c => ElementOf(c) == elementId);
+
+    /// <summary>The topmost, innermost control from the document at a point of <see cref="Root"/>.</summary>
+    /// <param name="point">The point.</param>
+    /// <returns>The control and its element's id, or null if there is none.</returns>
+    public (Control Control, int ElementId)? HitTest(Point point) => HitTest(Root, point);
+
+    /// <summary>The full name of the type an element names, if it is one of those known.</summary>
+    /// <param name="namespaceUri">The element's namespace.</param>
+    /// <param name="name">The element's name.</param>
+    /// <returns>The full name, or null.</returns>
+    public static string? TypeName(string namespaceUri, string name) => FindType(namespaceUri, name)?.FullName;
+
+    /// <summary>
+    /// Blanks what only works inside the program the file belongs to: the code-behind class and
+    /// event handlers. Spaces take their place, so every element keeps its line and column.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The text to load.</returns>
+    internal static string Prepare(XamlDocument document)
+    {
+        var text = document.Text.ToCharArray();
+        foreach (var element in document.Elements)
+        {
+            foreach (var attribute in element.Attributes)
+            {
+                var isClass = attribute.NamespaceUri == XamlNamespace
+                    && (attribute.Name.EndsWith(":Class", StringComparison.Ordinal)
+                        || attribute.Name.EndsWith(":ClassModifier", StringComparison.Ordinal));
+                if (!isClass && !IsEvent(element, attribute))
+                    continue;
+
+                for (var i = attribute.Start; i < attribute.End; i++)
+                {
+                    if (text[i] is not ('\r' or '\n'))
+                        text[i] = ' ';
+                }
+            }
+        }
+
+        return new string(text);
+    }
+
     /// <summary>Puts the preview in a box that has what the project's application would give it.</summary>
     /// <param name="content">What the preview shows.</param>
     /// <param name="application">The project's application.</param>
@@ -129,29 +188,6 @@ public sealed partial class XamlPreview
             Child = box,
         };
     }
-
-    /// <summary>The element an object was made from, if it was made from this document.</summary>
-    /// <param name="value">The object.</param>
-    /// <returns>The element's id, or null.</returns>
-    public int? ElementOf(object value)
-    {
-        var info = XamlSourceInfo.GetXamlSourceInfo(value);
-        return info is not null && info.SourceUri == _source
-            && _elements.TryGetValue((info.LineNumber, info.LinePosition), out var id)
-            ? id
-            : null;
-    }
-
-    /// <summary>The control drawn for an element, if it has one.</summary>
-    /// <param name="elementId">The id of the element.</param>
-    /// <returns>The control, or null.</returns>
-    public Control? ControlFor(int elementId) =>
-        Root.GetVisualDescendants().Prepend(Root).OfType<Control>().FirstOrDefault(c => ElementOf(c) == elementId);
-
-    /// <summary>The topmost, innermost control from the document at a point of <see cref="Root"/>.</summary>
-    /// <param name="point">The point.</param>
-    /// <returns>The control and its element's id, or null if there is none.</returns>
-    public (Control Control, int ElementId)? HitTest(Point point) => HitTest(Root, point);
 
     private (Control, int)? HitTest(Visual visual, Point point)
     {
@@ -216,36 +252,6 @@ public sealed partial class XamlPreview
         return host;
     }
 
-    /// <summary>
-    /// Blanks what only works inside the program the file belongs to: the code-behind class and
-    /// event handlers. Spaces take their place, so every element keeps its line and column.
-    /// </summary>
-    /// <param name="document">The document.</param>
-    /// <returns>The text to load.</returns>
-    internal static string Prepare(XamlDocument document)
-    {
-        var text = document.Text.ToCharArray();
-        foreach (var element in document.Elements)
-        {
-            foreach (var attribute in element.Attributes)
-            {
-                var isClass = attribute.NamespaceUri == XamlNamespace
-                    && (attribute.Name.EndsWith(":Class", StringComparison.Ordinal)
-                        || attribute.Name.EndsWith(":ClassModifier", StringComparison.Ordinal));
-                if (!isClass && !IsEvent(element, attribute))
-                    continue;
-
-                for (var i = attribute.Start; i < attribute.End; i++)
-                {
-                    if (text[i] is not ('\r' or '\n'))
-                        text[i] = ' ';
-                }
-            }
-        }
-
-        return new string(text);
-    }
-
     private static bool IsEvent(XamlElement element, XamlAttribute attribute)
     {
         if (attribute.NamespaceUri.Length > 0 || attribute.IsNamespaceDeclaration)
@@ -263,12 +269,6 @@ public sealed partial class XamlPreview
                 // An attached event, such as Button.Click on a panel.
                 || (dot >= 0 && owner.GetField(name + "Event", flags) is not null));
     }
-
-    /// <summary>The full name of the type an element names, if it is one of those known.</summary>
-    /// <param name="namespaceUri">The element's namespace.</param>
-    /// <param name="name">The element's name.</param>
-    /// <returns>The full name, or null.</returns>
-    public static string? TypeName(string namespaceUri, string name) => FindType(namespaceUri, name)?.FullName;
 
     /// <summary>The type an element names, among Avalonia's or in a namespace of the project's.</summary>
     /// <param name="namespaceUri">The element's namespace.</param>

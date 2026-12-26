@@ -43,23 +43,6 @@ public class UpdateCheckTests
 
 public class UpdateCheckAskTests
 {
-    private sealed class Reply(Func<HttpRequestMessage, Task<HttpResponseMessage>> make) : HttpMessageHandler
-    {
-        public HttpRequestMessage? Seen { get; private set; }
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
-        {
-            Seen = request;
-            return make(request);
-        }
-    }
-
-    private static Reply Says(HttpStatusCode code, string body = "") =>
-        new(_ => Task.FromResult(new HttpResponseMessage(code) { Content = new StringContent(body) }));
-
-    private static Task<UpdateAnswer> Ask(HttpMessageHandler handler, CancellationToken cancel = default) =>
-        UpdateCheck.AskAsync("https://example.test/latest", new HttpClient(handler), cancel);
-
     [Fact]
     public async Task The_latest_release_is_read_and_the_request_says_what_asks()
     {
@@ -84,22 +67,6 @@ public class UpdateCheckAskTests
         Assert.Null(answer.Release);
         Assert.Contains("could not be read", answer.Problem);
     }
-
-    private sealed class Chunked(string text) : HttpContent
-    {
-        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
-            stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text)).AsTask();
-
-        protected override bool TryComputeLength(out long length)
-        {
-            // As a reply sent in pieces: no length is known beforehand.
-            length = 0;
-            return false;
-        }
-    }
-
-    private static Reply Streams(string text) =>
-        new(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new Chunked(text) }));
 
     [Fact]
     public async Task A_reply_of_unknown_length_is_read_up_to_the_limit_and_no_further()
@@ -131,6 +98,39 @@ public class UpdateCheckAskTests
         await cancelled.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             Ask(new Reply(_ => throw new TaskCanceledException()), cancelled.Token));
+    }
+
+    private static Reply Says(HttpStatusCode code, string body = "") =>
+        new(_ => Task.FromResult(new HttpResponseMessage(code) { Content = new StringContent(body) }));
+
+    private static Task<UpdateAnswer> Ask(HttpMessageHandler handler, CancellationToken cancel = default) =>
+        UpdateCheck.AskAsync("https://example.test/latest", new HttpClient(handler), cancel);
+
+    private static Reply Streams(string text) =>
+        new(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new Chunked(text) }));
+
+    private sealed class Reply(Func<HttpRequestMessage, Task<HttpResponseMessage>> make) : HttpMessageHandler
+    {
+        public HttpRequestMessage? Seen { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        {
+            Seen = request;
+            return make(request);
+        }
+    }
+
+    private sealed class Chunked(string text) : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text)).AsTask();
+
+        protected override bool TryComputeLength(out long length)
+        {
+            // As a reply sent in pieces: no length is known beforehand.
+            length = 0;
+            return false;
+        }
     }
 }
 

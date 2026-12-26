@@ -24,29 +24,6 @@ public sealed partial class MainWindow
     /// <summary>The card of the tour being shown, from 0, or null when there is no tour.</summary>
     public int? TourCard => _tourStep;
 
-    private void SetUpTour()
-    {
-        _tour.Where = TourTarget;
-        _tour.Asked += (_, move) => MoveTour(move);
-        // Decided before the offer of recovered work is, which is made later: a tour is not for someone with work to save.
-        Opened += (_, _) =>
-        {
-            if (TourAtStart && _path is null && _offer is null && !Preferences.Default.TourSeen)
-                Dispatcher.UIThread.Post(async () => await StartTour());
-        };
-        Closed += (_, _) => RemoveTourExample();
-    }
-
-    private Control? TourTarget(TourSpot spot) => spot switch
-    {
-        TourSpot.Menu => _menuBar,
-        TourSpot.Toolbar => _toolbar,
-        TourSpot.Form => _surface,
-        TourSpot.Views => _views,
-        TourSpot.None => null,
-        _ => _panels?.All.FirstOrDefault(p => p.Id == spot.ToString())?.View,
-    };
-
     /// <summary>Starts the welcome tour, after asking about unsaved changes. The open form comes back at the end.</summary>
     /// <returns>A task that ends once the tour has started.</returns>
     public async Task StartTour()
@@ -81,6 +58,29 @@ public sealed partial class MainWindow
         else
             GoToTourCard(move == TourMove.Back ? Math.Max(0, step - 1) : step + 1);
     }
+
+    private void SetUpTour()
+    {
+        _tour.Where = TourTarget;
+        _tour.Asked += (_, move) => MoveTour(move);
+        // Decided before the offer of recovered work is, which is made later: a tour is not for someone with work to save.
+        Opened += (_, _) =>
+        {
+            if (TourAtStart && _path is null && _offer is null && !Preferences.Default.TourSeen)
+                Dispatcher.UIThread.Post(async () => await StartTour());
+        };
+        Closed += (_, _) => RemoveTourExample();
+    }
+
+    private Control? TourTarget(TourSpot spot) => spot switch
+    {
+        TourSpot.Menu => _menuBar,
+        TourSpot.Toolbar => _toolbar,
+        TourSpot.Form => _surface,
+        TourSpot.Views => _views,
+        TourSpot.None => null,
+        _ => _panels?.All.FirstOrDefault(p => p.Id == spot.ToString())?.View,
+    };
 
     private void GoToTourCard(int k)
     {

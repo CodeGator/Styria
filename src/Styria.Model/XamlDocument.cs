@@ -20,6 +20,16 @@ public sealed class XamlDocument
     private readonly Encoding _encoding;
     private readonly bool _hasPreamble;
 
+    private const double Step = 10;
+
+    /// <summary>The text of the file, as it now is.</summary>
+    public string Text { get; private set; }
+
+    /// <summary>All elements in document order; the first is the root.</summary>
+    public IReadOnlyList<XamlElement> Elements { get; private set; }
+
+    private string Newline => Text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+
     private XamlDocument(string text, Encoding encoding, bool hasPreamble)
     {
         _encoding = encoding;
@@ -27,12 +37,6 @@ public sealed class XamlDocument
         Elements = Parse(text);
         Text = text;
     }
-
-    /// <summary>The text of the file, as it now is.</summary>
-    public string Text { get; private set; }
-
-    /// <summary>All elements in document order; the first is the root.</summary>
-    public IReadOnlyList<XamlElement> Elements { get; private set; }
 
     /// <summary>Reads a file's bytes.</summary>
     /// <param name="bytes">The file's bytes.</param>
@@ -55,33 +59,6 @@ public sealed class XamlDocument
     {
         var (text, encoding, hasPreamble) = Decode(bytes);
         return (new XamlDocument("<Panel xmlns=\"https://github.com/avaloniaui\" />", encoding, hasPreamble), text);
-    }
-
-    private static (string Text, Encoding Encoding, bool HasPreamble) Decode(byte[] bytes)
-    {
-        if (bytes.Length > MaxBytes)
-            throw new InvalidDataException("The file is too large.");
-
-        Encoding encoding = bytes switch
-        {
-            [0xFF, 0xFE, ..] => new UnicodeEncoding(false, true, true),
-            [0xFE, 0xFF, ..] => new UnicodeEncoding(true, true, true),
-            _ => new UTF8Encoding(true, true),
-        };
-        var preamble = encoding.Preamble;
-        var hasPreamble = bytes.AsSpan().StartsWith(preamble);
-
-        string text;
-        try
-        {
-            text = encoding.GetString(bytes.AsSpan(hasPreamble ? preamble.Length : 0));
-        }
-        catch (DecoderFallbackException e)
-        {
-            throw new InvalidDataException("The file is not valid UTF-8 or UTF-16.", e);
-        }
-
-        return (text, encoding, hasPreamble);
     }
 
     /// <summary>The bytes to save, in the encoding the file was read with.</summary>
@@ -267,70 +244,6 @@ public sealed class XamlDocument
         }
     }
 
-    private const double Step = 10;
-
-    private static List<(int Start, int End)> Quoted(string fragment) =>
-        Regex.Matches(fragment, "=\\s*(\"[^\"]*\"|'[^']*')")
-            .Select(m => (m.Groups[1].Index, m.Index + m.Length))
-            .ToList();
-
-    private void Renumber(int root)
-    {
-        static bool Names(XamlAttribute a) => a.Name is "Name" or "x:Name";
-        var end = Elements[root].End;
-        var within = Elements.Skip(root).TakeWhile(e => e.Start < end).Select(e => e.Id).ToList();
-        var taken = Elements.Where(e => !within.Contains(e.Id))
-            .SelectMany(e => e.Attributes).Where(Names).Select(a => a.Value).ToHashSet();
-        foreach (var id in within)
-        {
-            foreach (var name in Elements[id].Attributes.Where(Names).ToList())
-            {
-                if (!taken.Contains(name.Value))
-                    continue;
-                var stem = name.Value.TrimEnd("0123456789".ToCharArray());
-                var number = 2;
-                while (taken.Contains(stem + number))
-                    number++;
-                SetAttribute(id, name.Name, stem + number);
-                taken.Add(stem + number);
-            }
-        }
-    }
-
-    private void Shift(int id, string name)
-    {
-        var written = Elements[id].Attributes.FirstOrDefault(a => a.Name == name)?.Value;
-        double at = 0;
-        // A binding or resource is left as it is.
-        if (written is null || double.TryParse(written, CultureInfo.InvariantCulture, out at))
-            SetAttribute(id, name, (at + Step).ToString(CultureInfo.InvariantCulture));
-    }
-
-    private void ShiftMargin(int id)
-    {
-        var written = Elements[id].Attributes.FirstOrDefault(a => a.Name == "Margin")?.Value ?? "0";
-        var parts = written.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries);
-        var sides = new double[parts.Length];
-        for (var i = 0; i < parts.Length; i++)
-        {
-            if (!double.TryParse(parts[i], CultureInfo.InvariantCulture, out sides[i]))
-                return;
-        }
-
-        double[] all = sides.Length switch
-        {
-            1 => [sides[0], sides[0], sides[0], sides[0]],
-            2 => [sides[0], sides[1], sides[0], sides[1]],
-            4 => sides,
-            _ => [],
-        };
-        if (all.Length == 0)
-            return;
-        all[0] += Step;
-        all[1] += Step;
-        SetAttribute(id, "Margin", string.Join(",", all.Select(s => s.ToString(CultureInfo.InvariantCulture))));
-    }
-
     /// <summary>
     /// Writes a new element as the given child of another, counting its element children from
     /// zero. A comment above an element stays with it.
@@ -400,36 +313,6 @@ public sealed class XamlDocument
         }
     }
 
-    private static string Reindent(string fragment, string from, string to, List<(int Start, int End)> values)
-    {
-        var result = new StringBuilder(fragment.Length);
-        for (var i = 0; i < fragment.Length; i++)
-        {
-            result.Append(fragment[i]);
-            if (fragment[i] == '\n' && !values.Any(v => i >= v.Start && i < v.End)
-                && string.CompareOrdinal(fragment, i + 1, from, 0, from.Length) == 0)
-            {
-                result.Append(to);
-                i += from.Length;
-            }
-        }
-
-        return result.ToString();
-    }
-
-    private string Newline => Text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-
-    /// <summary>The indentation a child of an element gets.</summary>
-    /// <param name="parentId">The id of the containing element.</param>
-    /// <returns>The indentation.</returns>
-    private string ChildIndent(int parentId)
-    {
-        var lastChild = Elements.LastOrDefault(e => e.ParentId == parentId);
-        return lastChild is not null && StartsLine(lastChild.Start)
-            ? IndentOf(lastChild.Start)
-            : IndentOf(Elements[parentId].Start) + IndentUnit();
-    }
-
     /// <summary>Removes an element and what is in it, with its lines if it had them to itself.</summary>
     /// <param name="elementId">The id of the element.</param>
     /// <exception cref="InvalidOperationException">It is the root.</exception>
@@ -456,6 +339,138 @@ public sealed class XamlDocument
         var text = Text.Remove(start, end - start);
         Elements = Parse(text);
         Text = text;
+    }
+
+    /// <summary>Takes an attribute out, with the white space before it.</summary>
+    /// <param name="elementId">The id of the element.</param>
+    /// <param name="name">The name of the attribute.</param>
+    public void RemoveAttribute(int elementId, string name)
+    {
+        if (Elements[elementId].Attributes.FirstOrDefault(a => a.Name == name) is not { } attribute)
+            return;
+        var start = attribute.Start;
+        while (char.IsWhiteSpace(Text[start - 1]))
+            start--;
+        var text = Text.Remove(start, attribute.End - start);
+        Elements = Parse(text);
+        Text = text;
+    }
+
+    private static (string Text, Encoding Encoding, bool HasPreamble) Decode(byte[] bytes)
+    {
+        if (bytes.Length > MaxBytes)
+            throw new InvalidDataException("The file is too large.");
+
+        Encoding encoding = bytes switch
+        {
+            [0xFF, 0xFE, ..] => new UnicodeEncoding(false, true, true),
+            [0xFE, 0xFF, ..] => new UnicodeEncoding(true, true, true),
+            _ => new UTF8Encoding(true, true),
+        };
+        var preamble = encoding.Preamble;
+        var hasPreamble = bytes.AsSpan().StartsWith(preamble);
+
+        string text;
+        try
+        {
+            text = encoding.GetString(bytes.AsSpan(hasPreamble ? preamble.Length : 0));
+        }
+        catch (DecoderFallbackException e)
+        {
+            throw new InvalidDataException("The file is not valid UTF-8 or UTF-16.", e);
+        }
+
+        return (text, encoding, hasPreamble);
+    }
+
+    private static List<(int Start, int End)> Quoted(string fragment) =>
+        Regex.Matches(fragment, "=\\s*(\"[^\"]*\"|'[^']*')")
+            .Select(m => (m.Groups[1].Index, m.Index + m.Length))
+            .ToList();
+
+    private void Renumber(int root)
+    {
+        static bool Names(XamlAttribute a) => a.Name is "Name" or "x:Name";
+        var end = Elements[root].End;
+        var within = Elements.Skip(root).TakeWhile(e => e.Start < end).Select(e => e.Id).ToList();
+        var taken = Elements.Where(e => !within.Contains(e.Id))
+            .SelectMany(e => e.Attributes).Where(Names).Select(a => a.Value).ToHashSet();
+        foreach (var id in within)
+        {
+            foreach (var name in Elements[id].Attributes.Where(Names).ToList())
+            {
+                if (!taken.Contains(name.Value))
+                    continue;
+                var stem = name.Value.TrimEnd("0123456789".ToCharArray());
+                var number = 2;
+                while (taken.Contains(stem + number))
+                    number++;
+                SetAttribute(id, name.Name, stem + number);
+                taken.Add(stem + number);
+            }
+        }
+    }
+
+    private void Shift(int id, string name)
+    {
+        var written = Elements[id].Attributes.FirstOrDefault(a => a.Name == name)?.Value;
+        double at = 0;
+        // A binding or resource is left as it is.
+        if (written is null || double.TryParse(written, CultureInfo.InvariantCulture, out at))
+            SetAttribute(id, name, (at + Step).ToString(CultureInfo.InvariantCulture));
+    }
+
+    private void ShiftMargin(int id)
+    {
+        var written = Elements[id].Attributes.FirstOrDefault(a => a.Name == "Margin")?.Value ?? "0";
+        var parts = written.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries);
+        var sides = new double[parts.Length];
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!double.TryParse(parts[i], CultureInfo.InvariantCulture, out sides[i]))
+                return;
+        }
+
+        double[] all = sides.Length switch
+        {
+            1 => [sides[0], sides[0], sides[0], sides[0]],
+            2 => [sides[0], sides[1], sides[0], sides[1]],
+            4 => sides,
+            _ => [],
+        };
+        if (all.Length == 0)
+            return;
+        all[0] += Step;
+        all[1] += Step;
+        SetAttribute(id, "Margin", string.Join(",", all.Select(s => s.ToString(CultureInfo.InvariantCulture))));
+    }
+
+    private static string Reindent(string fragment, string from, string to, List<(int Start, int End)> values)
+    {
+        var result = new StringBuilder(fragment.Length);
+        for (var i = 0; i < fragment.Length; i++)
+        {
+            result.Append(fragment[i]);
+            if (fragment[i] == '\n' && !values.Any(v => i >= v.Start && i < v.End)
+                && string.CompareOrdinal(fragment, i + 1, from, 0, from.Length) == 0)
+            {
+                result.Append(to);
+                i += from.Length;
+            }
+        }
+
+        return result.ToString();
+    }
+
+    /// <summary>The indentation a child of an element gets.</summary>
+    /// <param name="parentId">The id of the containing element.</param>
+    /// <returns>The indentation.</returns>
+    private string ChildIndent(int parentId)
+    {
+        var lastChild = Elements.LastOrDefault(e => e.ParentId == parentId);
+        return lastChild is not null && StartsLine(lastChild.Start)
+            ? IndentOf(lastChild.Start)
+            : IndentOf(Elements[parentId].Start) + IndentUnit();
     }
 
     private int LineStart(int position) =>
@@ -489,21 +504,6 @@ public sealed class XamlDocument
         return "  ";
     }
 
-    /// <summary>Takes an attribute out, with the white space before it.</summary>
-    /// <param name="elementId">The id of the element.</param>
-    /// <param name="name">The name of the attribute.</param>
-    public void RemoveAttribute(int elementId, string name)
-    {
-        if (Elements[elementId].Attributes.FirstOrDefault(a => a.Name == name) is not { } attribute)
-            return;
-        var start = attribute.Start;
-        while (char.IsWhiteSpace(Text[start - 1]))
-            start--;
-        var text = Text.Remove(start, attribute.End - start);
-        Elements = Parse(text);
-        Text = text;
-    }
-
     private static string Escape(string value, char quote)
     {
         var result = new StringBuilder(value.Length);
@@ -523,12 +523,6 @@ public sealed class XamlDocument
         }
 
         return result.ToString();
-    }
-
-    private sealed record Checked(string Name, string LocalName, string NamespaceUri, int? ParentId,
-        Dictionary<string, (string NamespaceUri, string Value)> Attributes)
-    {
-        public bool HasText { get; set; }
     }
 
     /// <summary>
@@ -667,5 +661,11 @@ public sealed class XamlDocument
         }
 
         return result;
+    }
+
+    private sealed record Checked(string Name, string LocalName, string NamespaceUri, int? ParentId,
+        Dictionary<string, (string NamespaceUri, string Value)> Attributes)
+    {
+        public bool HasText { get; set; }
     }
 }

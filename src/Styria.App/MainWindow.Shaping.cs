@@ -15,6 +15,20 @@ public sealed partial class MainWindow
     private Thickness _edges;
     private Vector? _moveBy;
 
+    /// <summary>Resizes a control by how far each of its edges moves.</summary>
+    /// <param name="id">The id of the control.</param>
+    /// <param name="edges">How far each edge moves.</param>
+    public void Resize(int id, Thickness edges)
+    {
+        if (_preview is not { } preview)
+            return;
+        Edit("Resized", copy =>
+        {
+            preview.Resize(copy, id, edges);
+            return id;
+        });
+    }
+
     private void AddHandles()
     {
         foreach (var (across, down, cursor) in new[]
@@ -127,20 +141,6 @@ public sealed partial class MainWindow
         _outline.IsVisible = true;
         Place(_outline, box);
         PlaceHandles(box);
-    }
-
-    /// <summary>Resizes a control by how far each of its edges moves.</summary>
-    /// <param name="id">The id of the control.</param>
-    /// <param name="edges">How far each edge moves.</param>
-    public void Resize(int id, Thickness edges)
-    {
-        if (_preview is not { } preview)
-            return;
-        Edit("Resized", copy =>
-        {
-            preview.Resize(copy, id, edges);
-            return id;
-        });
     }
 
     /// <summary>

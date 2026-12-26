@@ -28,6 +28,12 @@ public static class UpdateCheck
     private const int MostNotes = 600;
     private const long Limit = 1 << 20;
 
+    // One client for the life of the program, so that connections are reused and the handler can be replaced in tests.
+    private static readonly HttpClient Shared = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+    {
+        Timeout = TimeSpan.FromSeconds(20),
+    };
+
     /// <summary>The page of a release, made from its numbers so that nothing GitHub sent is opened as it stands.</summary>
     /// <param name="version">The release's version.</param>
     /// <returns>The address of the page.</returns>
@@ -97,12 +103,6 @@ public static class UpdateCheck
         var end = char.IsHighSurrogate(notes[MostNotes - 1]) ? MostNotes - 1 : MostNotes;
         return notes[..end];
     }
-
-    // One client for the life of the program, so that connections are reused and the handler can be replaced in tests.
-    private static readonly HttpClient Shared = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
-    {
-        Timeout = TimeSpan.FromSeconds(20),
-    };
 
     /// <summary>Asks <paramref name="url"/> for the latest release.</summary>
     /// <param name="url">The address to ask.</param>

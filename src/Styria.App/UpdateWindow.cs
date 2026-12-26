@@ -17,6 +17,9 @@ public sealed class UpdateWindow : Window
     private readonly CancellationTokenSource _cancel = new();
     private readonly string _url;
 
+    /// <summary>The version running.</summary>
+    public static Version Current => typeof(UpdateWindow).Assembly.GetName().Version!;
+
     /// <summary>Makes the window.</summary>
     /// <param name="url">The address to ask for the latest release.</param>
     public UpdateWindow(string url = UpdateCheck.Latest)
@@ -47,9 +50,6 @@ public sealed class UpdateWindow : Window
             _cancel.Dispose();
         };
     }
-
-    /// <summary>The version running.</summary>
-    public static Version Current => typeof(UpdateWindow).Assembly.GetName().Version!;
 
     private static TextBlock Words(string text, IBrush? brush = null) =>
         new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = brush };
