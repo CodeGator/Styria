@@ -41,11 +41,12 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Not a version: '$version'." }
           "version=$version" >> $env:GITHUB_OUTPUT
 
+      # Debug, the default: the tests ask MSBuild where the test project's assembly is, and it says Debug.
       - name: Build
-        run: dotnet build Styria.slnx --configuration Release
+        run: dotnet build Styria.slnx
 
       - name: Test
-        run: dotnet test Styria.slnx --configuration Release --no-build
+        run: dotnet test Styria.slnx --no-build
 
       - name: Package
         shell: pwsh

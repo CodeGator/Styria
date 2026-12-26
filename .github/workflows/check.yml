@@ -31,8 +31,9 @@ jobs:
           dotnet-version: "11.0.x"
 
       # Warnings are errors (Directory.Build.props), so this is also the analyzer check.
+      # Debug, the default: the tests ask MSBuild where the test project's assembly is, and it says Debug.
       - name: Build
-        run: dotnet build Styria.slnx --configuration Release
+        run: dotnet build Styria.slnx
 
       - name: Test
-        run: dotnet test Styria.slnx --configuration Release --no-build
+        run: dotnet test Styria.slnx --no-build
