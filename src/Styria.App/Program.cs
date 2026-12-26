@@ -67,11 +67,18 @@ public sealed class DesignerApp : Application
                 return;
             }
 
-            desktop.MainWindow = new MainWindow(path, layout)
+            MainWindow Designer() => new(path, layout)
             {
                 TourAtStart = desktop.Args is not { Length: > 0 },
                 Updated = report,
             };
+
+            // The splash screen is for a plain start: someone opening a file is waiting for it,
+            // and so is someone whose update has just been installed.
+            if (desktop.Args is { Length: > 0 })
+                desktop.MainWindow = Designer();
+            else
+                SplashWindow.ShowBefore(desktop, Designer);
         }
         base.OnFrameworkInitializationCompleted();
     }
