@@ -19,6 +19,7 @@ public sealed class GuideWindow : Window
     private readonly List<Control> _headings = [];
     private bool _following;
 
+    /// <summary>Makes the window.</summary>
     public GuideWindow()
     {
         Title = "Styria user guide";
@@ -62,9 +63,11 @@ public sealed class GuideWindow : Window
         };
     }
 
+    /// <summary>The section being shown, from zero.</summary>
     public int Section => _contents.SelectedIndex;
 
     /// <summary>Scrolls to a section, as a click in the contents does.</summary>
+    /// <param name="section">The section to show, from zero.</param>
     public void GoTo(int section)
     {
         if (section < 0 || section >= _headings.Count)

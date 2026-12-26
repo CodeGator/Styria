@@ -92,6 +92,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Brings the kept work back as unsaved changes; undo goes back to the file.</summary>
+    /// <param name="backup">The kept work.</param>
+    /// <param name="file">The path of the form.</param>
     private void Restore(Backup backup, string file)
     {
         if (!string.Equals(backup.Path, _path, StringComparison.OrdinalIgnoreCase))

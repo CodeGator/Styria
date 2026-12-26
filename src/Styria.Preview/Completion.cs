@@ -9,13 +9,18 @@ namespace Styria.Preview;
 /// <param name="Text">What it is listed and matched as.</param>
 /// <param name="Insert">What is written.</param>
 /// <param name="CaretBack">How far before the end of that the caret is left.</param>
+/// <param name="Description">A note on what it is, or null.</param>
 public sealed record Suggestion(string Text, string Insert, int CaretBack = 0, string? Description = null);
 
 /// <summary>What could go at a place, replacing from <paramref name="Start"/> up to the caret.</summary>
+/// <param name="Items">The suggestions.</param>
+/// <param name="Start">Where the replaced text starts.</param>
 public sealed record Suggestions(int Start, IReadOnlyList<Suggestion> Items);
 
 public sealed partial class XamlPreview
 {
+    private static readonly string[] MarkupExtensions = ["Binding", "StaticResource", "DynamicResource"];
+
     private enum Place { Nowhere, Element, EndTag, Attribute, Value }
 
     private sealed record Caret(
@@ -26,6 +31,9 @@ public sealed partial class XamlPreview
     /// XML while it is being typed.
     /// </summary>
     /// <param name="handlers">The methods that could handle an event with these argument types.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="offset">The caret's position in the text.</param>
+    /// <returns>What could be typed, or null if there is nothing.</returns>
     public static Suggestions? Suggest(
         string text, int offset, Func<IReadOnlyCollection<string>, IReadOnlyList<string>>? handlers = null)
     {
@@ -119,7 +127,7 @@ public sealed partial class XamlPreview
         {
             var space = typed.LastIndexOf(' ');
             if (space < 0)
-                return (caret.Start, [.. new[] { "Binding", "StaticResource", "DynamicResource" }
+                return (caret.Start, [.. MarkupExtensions
                     .Select(n => new Suggestion("{" + n, "{" + n + " }", 1))]);
             // The keys this file declares.
             return typed.Contains("Resource ", StringComparison.Ordinal)
@@ -146,6 +154,9 @@ public sealed partial class XamlPreview
     }
 
     /// <summary>Reads up to the caret to see what it is in.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="offset">The caret's position in the text.</param>
+    /// <returns>What the caret is in.</returns>
     private static Caret Read(string text, int offset)
     {
         var open = new List<string>();

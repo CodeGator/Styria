@@ -15,6 +15,9 @@ public sealed record EventInfoItem(
 public sealed partial class XamlPreview
 {
     /// <summary>The events of an element's type that a method in code-behind can handle.</summary>
+    /// <param name="document">The document.</param>
+    /// <param name="elementId">The id of the element.</param>
+    /// <returns>The events.</returns>
     public static IReadOnlyList<EventInfoItem> EventsOf(XamlDocument document, int elementId)
     {
         var element = document.Elements[elementId];
@@ -25,6 +28,9 @@ public sealed partial class XamlPreview
     /// The event a double-click on a control makes a handler for: what its kind is mostly used
     /// for, else one of its own, else being loaded.
     /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="elementId">The id of the element.</param>
+    /// <returns>The name of the event, or null if there is none.</returns>
     public static string? DefaultEvent(XamlDocument document, int elementId)
     {
         var element = document.Elements[elementId];

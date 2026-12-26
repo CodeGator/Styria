@@ -23,6 +23,7 @@ public class CrashLogTests : IDisposable
     {
         CrashLog.File = _was;
         Directory.Delete(_folder, true);
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -66,6 +67,6 @@ public class CrashLogTests : IDisposable
         var blocked = Path.Combine(_folder, "blocked");
         File.WriteAllText(blocked, "");
         CrashLog.File = Path.Combine(blocked, "styria.log");
-        CrashLog.Write(new Exception("x"), "Cannot be kept");
+        CrashLog.Write(new InvalidOperationException("x"), "Cannot be kept");
     }
 }

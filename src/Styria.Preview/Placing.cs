@@ -18,6 +18,9 @@ public sealed partial class XamlPreview
     /// Whether an element can be put anywhere in what holds it. A panel that lines its children
     /// up decides that itself; there a drag changes the order.
     /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="id">The id of the element.</param>
+    /// <returns>True if it can be put anywhere; otherwise, false.</returns>
     public bool IsFreelyPlaced(XamlDocument document, int id) =>
         ControlFor(id) is { } control && document.Elements[id].ParentId is not null
         && (control.Parent is Canvas or Grid or Decorator or ContentControl
@@ -29,6 +32,8 @@ public sealed partial class XamlPreview
     /// </summary>
     /// <param name="by">How far, in the preview.</param>
     /// <param name="from">
+    /// <param name="document">The document.</param>
+    /// <param name="id">The id of the element.</param>
     /// Where the drag began, in the preview's coordinates; with it, a drag to another cell of a
     /// Grid moves the control to that cell.
     /// </param>
@@ -106,6 +111,9 @@ public sealed partial class XamlPreview
     }
 
     /// <summary>Writes a resize, given how far each edge is moved.</summary>
+    /// <param name="document">The document.</param>
+    /// <param name="id">The id of the element.</param>
+    /// <param name="edges">How far each edge moves.</param>
     public void Resize(XamlDocument document, int id, Thickness edges)
     {
         var root = document.Elements[id].ParentId is null;
@@ -206,6 +214,10 @@ public sealed partial class XamlPreview
     }
 
     /// <summary>How many cells on a drag has gone, and how far apart those cells start.</summary>
+    /// <param name="sizes">The sizes of the cells.</param>
+    /// <param name="from">Where the drag started.</param>
+    /// <param name="to">Where the drag is now.</param>
+    /// <returns>How many cells, and how far apart they start.</returns>
     private static (int Cells, double Distance) Cell(IEnumerable<double> sizes, double from, double to)
     {
         var starts = new List<double> { 0 };
@@ -225,6 +237,9 @@ public sealed partial class XamlPreview
     }
 
     /// <summary>A binding or resource says more than a number could, so it isn't written over.</summary>
+    /// <param name="document">The document.</param>
+    /// <param name="id">The id of the element.</param>
+    /// <param name="name">The name of the property.</param>
     private static void Refuse(XamlDocument document, int id, string name)
     {
         if (document.Elements[id].Attributes.Any(a => a.Name == name && a.Value.StartsWith('{')))

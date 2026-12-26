@@ -12,6 +12,8 @@ namespace Styria.App;
 public sealed partial class MainWindow
 {
     /// <summary>One event in the XAML that names a method.</summary>
+    /// <param name="Id">The id of the element.</param>
+    /// <param name="Event">The event that names the method.</param>
     private sealed record Wire(int Id, EventInfoItem Event);
 
     private readonly Border _lost = new()
@@ -27,6 +29,7 @@ public sealed partial class MainWindow
     private ClassCode? _class;
 
     /// <summary>The events that name a method, by that name.</summary>
+    /// <returns>The events, by the name of the method.</returns>
     private Dictionary<string, List<Wire>> Wired()
     {
         var wired = new Dictionary<string, List<Wire>>();
@@ -117,6 +120,9 @@ public sealed partial class MainWindow
     /// A method that has gone was renamed if exactly one new one is otherwise the same, and that
     /// one matches nothing else that has gone.
     /// </summary>
+    /// <param name="wired">The events that name a method, by that name.</param>
+    /// <param name="missing">The names of methods that are gone.</param>
+    /// <returns>The new name for each method that was renamed.</returns>
     private Dictionary<string, string> Renames(Dictionary<string, List<Wire>> wired, List<string> missing)
     {
         var added = _class!.Methods.Where(m => !_known.ContainsKey(m.Name) && !wired.ContainsKey(m.Name)).ToList();
@@ -131,6 +137,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Points every event that names one method at another, as a single edit.</summary>
+    /// <param name="from">The name of the method now named.</param>
+    /// <param name="to">The name to point at.</param>
     public void Relink(string from, string to)
     {
         if (_document is null || !Wired().TryGetValue(from, out var wires))
@@ -144,6 +152,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Takes a method's name off every event that has it.</summary>
+    /// <param name="method">The name of the method.</param>
     public void Unlink(string method)
     {
         if (_document is null || !Wired().TryGetValue(method, out var wires))
@@ -157,6 +166,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Writes a missing method into the code, to be saved with the rest.</summary>
+    /// <param name="method">The name of the method.</param>
     public void CreateMissing(string method)
     {
         if (_document is null || !Wired().TryGetValue(method, out var wires))

@@ -8,6 +8,7 @@ namespace Styria.Code;
 /// <param name="ArgsType">The simple name of its event arguments, if it is shaped like a handler.</param>
 /// <param name="Shape">Its parameters and body without its name: the same before and after a rename.</param>
 /// <param name="File">The file it is in.</param>
+/// <param name="Name">The method's name.</param>
 public sealed record Method(string Name, string? ArgsType, string Shape, string File);
 
 /// <summary>
@@ -32,10 +33,15 @@ public sealed class ClassCode
     public IReadOnlyList<Method> Methods { get; }
 
     /// <summary>The methods that could handle an event.</summary>
+    /// <param name="argsTypes">The types of the event arguments that are accepted.</param>
+    /// <returns>The names of the methods.</returns>
     public IReadOnlyList<string> HandlersFor(IReadOnlyCollection<string> argsTypes) =>
         Methods.Where(m => m.ArgsType is not null && argsTypes.Contains(m.ArgsType)).Select(m => m.Name).Distinct().ToList();
 
+    /// <summary>Reads the class behind a XAML file.</summary>
     /// <param name="edited">The code file as it is being edited, if not as it is on disk.</param>
+    /// <param name="codeBehindPath">The path of the code-behind file.</param>
+    /// <param name="className">The class's full name.</param>
     /// <returns>
     /// Null when nothing can be said for certain: there is no code file, it has errors, or the
     /// class isn't in it.
@@ -98,6 +104,8 @@ public sealed class ClassCode
     }
 
     /// <summary>The C# files of the project the code file is in, or else of its folder.</summary>
+    /// <param name="codeBehindPath">The path of the code-behind file.</param>
+    /// <returns>The paths of the C# files.</returns>
     private static IEnumerable<string> Sources(string codeBehindPath)
     {
         var own = Path.GetDirectoryName(Path.GetFullPath(codeBehindPath))!;

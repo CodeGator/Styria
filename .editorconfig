@@ -1,0 +1,16 @@
+root = true
+
+[*.cs]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+
+# Avalonia controls are built by methods that return Control on purpose; a narrower type buys nothing here.
+dotnet_diagnostic.CA1859.severity = none
+# A XAML attribute is not a .NET attribute.
+dotnet_diagnostic.CA1711.severity = none
+
+[tests/**.cs]
+# Test names are sentences.
+dotnet_diagnostic.CA1707.severity = none

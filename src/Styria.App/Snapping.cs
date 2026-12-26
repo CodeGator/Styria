@@ -3,6 +3,10 @@ using Avalonia;
 namespace Styria.App;
 
 /// <summary>A guide to draw: upright at an x, or else level at a y, between two ends.</summary>
+/// <param name="Upright">True for a guide at an x; false for one at a y.</param>
+/// <param name="At">The x or y of the guide.</param>
+/// <param name="From">Where it starts.</param>
+/// <param name="To">Where it ends.</param>
 public sealed record Guide(bool Upright, double At, double From, double To);
 
 /// <summary>What a box being moved or resized lines up with when it comes close.</summary>
@@ -14,6 +18,7 @@ public static class Snapping
     /// <summary>The space left between a control and what is next to it or around it.</summary>
     public const double Gap = 8;
 
+    /// <summary>Moves a box to line up with the controls near it.</summary>
     /// <param name="box">Where the box is before snapping.</param>
     /// <param name="across">
     /// Which parts may move sideways: -1 the left edge, 1 the right, null all of it, 0 none.

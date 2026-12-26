@@ -13,6 +13,8 @@ public sealed partial class MainWindow
     private bool _asking;
     private bool _closing;
 
+    /// <summary>Asks what to do about unsaved changes before the window closes.</summary>
+    /// <param name="e">The event data.</param>
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         ApplyTyping();
@@ -38,6 +40,7 @@ public sealed partial class MainWindow
     /// Whether it is all right to leave what is open: nothing is unsaved, or the user has saved it
     /// or said to drop it.
     /// </summary>
+    /// <returns>True if it is all right to leave; otherwise, false.</returns>
     private async Task<bool> MayDiscard()
     {
         ApplyTyping();
@@ -85,6 +88,11 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A question over the window, answered by a button. Closing it gives the first value.</summary>
+    /// <typeparam name="T">The type of the answer.</typeparam>
+    /// <param name="title">The title of the question.</param>
+    /// <param name="message">The question.</param>
+    /// <param name="choices">The buttons, each with its answer.</param>
+    /// <returns>The answer of the button that was pressed.</returns>
     private Task<T> Choose<T>(string title, string message,
         params (string Text, T Value, bool IsDefault, bool IsCancel)[] choices) where T : struct
     {

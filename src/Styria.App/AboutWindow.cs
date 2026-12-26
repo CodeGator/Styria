@@ -17,6 +17,7 @@ public sealed class AboutWindow : Window
     private readonly TabStrip _tabs = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ContentControl _page = new();
 
+    /// <summary>Makes the window.</summary>
     public AboutWindow()
     {
         Title = "About Styria";
@@ -58,6 +59,9 @@ public sealed class AboutWindow : Window
     }
 
     /// <summary>A link to a web page; an address of any other kind is only shown.</summary>
+    /// <param name="text">The words to show.</param>
+    /// <param name="url">The address the link goes to.</param>
+    /// <returns>The control that shows the link.</returns>
     private static Control Link(string text, string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var address) && address.Scheme is "http" or "https"
             ? new HyperlinkButton

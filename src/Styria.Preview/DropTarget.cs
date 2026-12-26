@@ -20,6 +20,7 @@ public sealed partial class XamlPreview
     /// <param name="document">The document this preview was drawn from.</param>
     /// <param name="point">A point of <see cref="Root"/>.</param>
     /// <param name="dragged">The element being moved, if it is one of the document's.</param>
+    /// <returns>Where it would go, or null if nowhere.</returns>
     public DropTarget? DropAt(XamlDocument document, Point point, int? dragged = null)
     {
         if (HitTest(point) is not { } hit)
@@ -56,6 +57,12 @@ public sealed partial class XamlPreview
     }
 
     /// <summary>Whether a point is on the rim of a panel which sits in another that would take it.</summary>
+    /// <param name="document">The document.</param>
+    /// <param name="element">The panel.</param>
+    /// <param name="control">The control drawn for the panel.</param>
+    /// <param name="point">The point.</param>
+    /// <param name="dragged">The id of the element being dragged, or null.</param>
+    /// <returns>True if the point is on the rim; otherwise, false.</returns>
     private bool IsAtEdge(XamlDocument document, XamlElement element, Control control, Point point, int? dragged)
     {
         if (element.ParentId is not { } parent || !HasRoom(document, document.Elements[parent], dragged)

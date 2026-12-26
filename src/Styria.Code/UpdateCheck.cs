@@ -9,6 +9,8 @@ namespace Styria.Code;
 public sealed record Release(Version Version, string Notes);
 
 /// <summary>The answer to Help > Check for updates: a release, or why there is none.</summary>
+/// <param name="Release">The latest release, or null.</param>
+/// <param name="Problem">Why there is no release, or null.</param>
 public sealed record UpdateAnswer(Release? Release, string? Problem);
 
 /// <summary>
@@ -27,9 +29,13 @@ public static class UpdateCheck
     private const long Limit = 1 << 20;
 
     /// <summary>The page of a release, made from its numbers so that nothing GitHub sent is opened as it stands.</summary>
+    /// <param name="version">The release's version.</param>
+    /// <returns>The address of the page.</returns>
     public static string PageOf(Version version) => $"{Pages}v{version.ToString(3)}";
 
     /// <summary>Reads <c>1.2.3</c>, with or without a leading <c>v</c>; a pre-release or an odd name is not a version.</summary>
+    /// <param name="text">The text of the version.</param>
+    /// <returns>The version, or null if it can't be read.</returns>
     public static Version? ParseVersion(string? text)
     {
         if (text is null)
@@ -50,10 +56,15 @@ public static class UpdateCheck
     /// Whether a release is newer than the running version. The running version may have a fourth
     /// number, or none; a release has three, so only three are compared.
     /// </summary>
+    /// <param name="release">The version of the release.</param>
+    /// <param name="running">The version that is running.</param>
+    /// <returns>True if the release is newer; otherwise, false.</returns>
     public static bool IsNewer(Version release, Version running) =>
         release > new Version(running.Major, running.Minor, Math.Max(running.Build, 0));
 
     /// <summary>The latest release, from GitHub's reply.</summary>
+    /// <param name="body">The body of the reply.</param>
+    /// <returns>The release, or why there is none.</returns>
     public static UpdateAnswer Read(string body)
     {
         try
@@ -74,9 +85,11 @@ public static class UpdateCheck
     }
 
     /// <summary>A release's notes, without the line GitHub adds with a link to the list of changes.</summary>
+    /// <param name="body">The release's notes.</param>
+    /// <returns>The notes, tidied.</returns>
     public static string Notes(string body)
     {
-        var kept = body.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => !l.StartsWith("**Full Changelog**"));
+        var kept = body.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => !l.StartsWith("**Full Changelog**", StringComparison.Ordinal));
         var notes = string.Join('\n', kept).Trim();
         if (notes.Length <= MostNotes)
             return notes;
@@ -92,8 +105,11 @@ public static class UpdateCheck
     };
 
     /// <summary>Asks <paramref name="url"/> for the latest release.</summary>
+    /// <param name="url">The address to ask.</param>
     /// <param name="client">What asks; the program's own if none is given.</param>
-    public static async Task<UpdateAnswer> AskAsync(string url, CancellationToken cancel = default, HttpClient? client = null)
+    /// <param name="cancel">Cancels the question.</param>
+    /// <returns>The latest release, or why there is none.</returns>
+    public static async Task<UpdateAnswer> AskAsync(string url, HttpClient? client = null, CancellationToken cancel = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         // GitHub refuses a request that does not say what is asking.

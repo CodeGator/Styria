@@ -33,10 +33,15 @@ public sealed class RunSession
 
     /// <summary>Starts the project's app, remembering what it says.</summary>
     /// <param name="wrote">Told each line the app writes, from a background thread.</param>
+    /// <param name="target">The path of the project file.</param>
+    /// <returns>The running process.</returns>
     public Process Launch(string target, Action<string> wrote) =>
         Launch(read => ProjectRun.Start(target, read), wrote);
 
+    /// <summary>Starts a process, remembering what it says.</summary>
     /// <param name="start">Starts the process, giving each line it writes to what it is given.</param>
+    /// <param name="wrote">Told each line the process writes.</param>
+    /// <returns>The running process.</returns>
     public Process Launch(Func<Action<string>, Process> start, Action<string> wrote)
     {
         lock (_lines)
@@ -52,6 +57,7 @@ public sealed class RunSession
     }
 
     /// <summary>Takes in a line the app wrote.</summary>
+    /// <param name="line">The line.</param>
     public void Record(string line)
     {
         lock (_lines)
@@ -81,6 +87,9 @@ public sealed class RunSession
     }
 
     /// <summary>What to tell of how the app ended.</summary>
+    /// <param name="what">What was run.</param>
+    /// <param name="exitCode">The code the app ended with.</param>
+    /// <returns>The words to show.</returns>
     public string Outcome(string what, int exitCode)
     {
         string said, failure;

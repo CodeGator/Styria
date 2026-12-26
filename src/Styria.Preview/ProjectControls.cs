@@ -12,6 +12,8 @@ public sealed partial class XamlPreview
     /// packages it refers to.
     /// </summary>
     /// <param name="exceptClass">The class being edited, which can't go inside itself.</param>
+    /// <param name="project">The project.</param>
+    /// <returns>The controls.</returns>
     public static IReadOnlyList<PaletteItem> ProjectPalette(ProjectContext project, string? exceptClass)
     {
         var found = new List<PaletteItem>();
@@ -60,6 +62,9 @@ public sealed partial class XamlPreview
     /// The XAML to insert for a control. For a control of a project's own, the root is given a
     /// prefix for its namespace if it has none yet.
     /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="item">The control.</param>
+    /// <returns>The XAML.</returns>
     public static string Written(XamlDocument document, PaletteItem item)
     {
         if (item.Space is not { } space || item.Unprefixed)

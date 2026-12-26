@@ -13,17 +13,27 @@ namespace Styria.App;
 /// <param name="XamlWas">A hash of the XAML file the changes were made to.</param>
 /// <param name="CodeWas">The same for the code-behind.</param>
 /// <param name="Process">The designer that wrote it, and when that started.</param>
+/// <param name="Time">When the work was kept.</param>
+/// <param name="Started">When that designer started.</param>
 public sealed record Backup(string Path, byte[]? Xaml, byte[]? Code, string XamlWas, string CodeWas,
     DateTime Time, int Process, long Started)
 {
     private const long MaxFileBytes = 4L * XamlDocument.MaxBytes;
 
+    /// <summary>A fingerprint of some bytes.</summary>
+    /// <param name="bytes">The bytes.</param>
+    /// <returns>The fingerprint, in hexadecimal.</returns>
     public static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
     /// <summary>Where the backup of a form is kept: one for each file.</summary>
+    /// <param name="folder">The folder the backups are kept in.</param>
+    /// <param name="path">The path of the form.</param>
+    /// <returns>The path of the backup.</returns>
     public static string FileFor(string folder, string path) => System.IO.Path.Combine(folder,
         Hash(Encoding.UTF8.GetBytes(path.ToUpperInvariant()))[..16] + ".json");
 
+    /// <summary>Reads a backup from a file.</summary>
+    /// <param name="file">The path of the backup.</param>
     /// <returns>The backup in a file, or null if there is none that can be read.</returns>
     public static Backup? Read(string file)
     {
@@ -40,6 +50,8 @@ public sealed record Backup(string Path, byte[]? Xaml, byte[]? Code, string Xaml
         }
     }
 
+    /// <summary>Writes the backup to a file.</summary>
+    /// <param name="file">The path of the file.</param>
     public void Write(string file)
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
@@ -47,6 +59,7 @@ public sealed record Backup(string Path, byte[]? Xaml, byte[]? Code, string Xaml
     }
 
     /// <summary>Whether another designer that is still running wrote it, so that it is its business.</summary>
+    /// <returns>True if another running designer wrote it; otherwise, false.</returns>
     public bool IsAnothers()
     {
         if (Process == Environment.ProcessId)

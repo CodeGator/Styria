@@ -23,6 +23,7 @@ public sealed class BuildCoordinator(IDotnetRunner? runner = null)
     /// <param name="starting">Told as each build starts.</param>
     /// <param name="finished">Given what the last of the builds found; no errors if it succeeded.</param>
     /// <param name="failed">Given why a build could not be made at all.</param>
+    /// <param name="project">The path of the project file.</param>
     /// <returns>True if a build was started, false if it was left to follow the one under way.</returns>
     public bool Request(string project, Action starting, Action<IReadOnlyList<BuildError>> finished, Action<Exception> failed)
     {

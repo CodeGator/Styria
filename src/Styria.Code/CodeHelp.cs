@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text;
@@ -11,15 +12,24 @@ using Microsoft.CodeAnalysis.Text;
 namespace Styria.Code;
 
 /// <summary>A control a XAML file names, and its full type name.</summary>
+/// <param name="Name">The control's name.</param>
+/// <param name="Type">The control's full type name.</param>
 public sealed record NamedControl(string Name, string Type);
 
 /// <summary>What a XAML file adds to its class when built: its named controls.</summary>
+/// <param name="Name">The class's full name.</param>
+/// <param name="Controls">The controls it names.</param>
 public sealed record XamlClass(string Name, IReadOnlyList<NamedControl> Controls);
 
 /// <summary>An error in C#, with its line and column from 1.</summary>
+/// <param name="Line">The line, from 1.</param>
+/// <param name="Column">The column, from 1.</param>
+/// <param name="Message">What is wrong.</param>
 public sealed record CodeError(int Line, int Column, string Message);
 
 /// <summary>Words that could be typed, replacing from <paramref name="Start"/> up to the caret.</summary>
+/// <param name="Words">The words that could be typed.</param>
+/// <param name="Start">Where the replaced text starts.</param>
 public sealed record CodeCompletions(int Start, IReadOnlyList<string> Words);
 
 /// <summary>
@@ -44,6 +54,9 @@ public sealed class CodeHelp
         (_parse, _folder, _read) = (parse, folder, read);
     }
 
+    /// <summary>Reads a project, to help with its code.</summary>
+    /// <param name="projectFile">The path of the project file.</param>
+    /// <returns>The project, read.</returns>
     /// <exception cref="InvalidDataException">The project can't be read.</exception>
     public static async Task<CodeHelp> LoadAsync(string projectFile)
     {
@@ -107,6 +120,8 @@ public sealed class CodeHelp
     }
 
     /// <summary>Whether the project's files have changed since they were read.</summary>
+    /// <param name="except">The path of a file to leave out.</param>
+    /// <returns>True if something has changed; otherwise, false.</returns>
     public bool IsStale(string except) =>
         Directory.EnumerateFiles(_folder, "*.cs*", SearchOption.AllDirectories)
             .Where(path => (path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
@@ -116,6 +131,10 @@ public sealed class CodeHelp
             .Any(path => File.GetLastWriteTimeUtc(path) > _read);
 
     /// <summary>The compiler's errors in a file, as it would be with this text.</summary>
+    /// <param name="path">The path of the file.</param>
+    /// <param name="text">The file's text.</param>
+    /// <param name="xaml">What the project's XAML files add to their classes.</param>
+    /// <returns>The errors.</returns>
     public Task<IReadOnlyList<CodeError>> ErrorsAsync(string path, string text, IReadOnlyList<XamlClass> xaml) =>
         Task.Run<IReadOnlyList<CodeError>>(async () =>
         {
@@ -131,7 +150,13 @@ public sealed class CodeHelp
                 .ToList();
         });
 
+    /// <summary>Suggests what could be typed at the caret.</summary>
     /// <param name="typed">The character just typed, or null if suggestions were asked for.</param>
+    /// <param name="path">The path of the file.</param>
+    /// <param name="text">The file's text.</param>
+    /// <param name="offset">The caret's position in the text.</param>
+    /// <param name="xaml">What the project's XAML files add to their classes.</param>
+    /// <returns>The completions, or null if there are none.</returns>
     public Task<CodeCompletions?> CompleteAsync(
         string path, string text, int offset, char? typed, IReadOnlyList<XamlClass> xaml) =>
         Task.Run<CodeCompletions?>(async () =>
@@ -205,12 +230,12 @@ public sealed class CodeHelp
         var declared = compilation.GetTypeByMetadataName(type.Name);
         var text = new StringBuilder("#nullable enable\n");
         if (dot > 0)
-            text.Append($"namespace {type.Name[..dot]};\n");
-        text.Append($"partial class {type.Name[(dot + 1)..]}\n{{\n");
+            text.Append(CultureInfo.InvariantCulture, $"namespace {type.Name[..dot]};\n");
+        text.Append(CultureInfo.InvariantCulture, $"partial class {type.Name[(dot + 1)..]}\n{{\n");
         foreach (var control in type.Controls.DistinctBy(c => c.Name))
         {
             if (SyntaxFacts.IsValidIdentifier(control.Name))
-                text.Append($"    internal global::{control.Type} @{control.Name} = null!;\n");
+                text.Append(CultureInfo.InvariantCulture, $"    internal global::{control.Type} @{control.Name} = null!;\n");
         }
 
         if (declared?.GetMembers("InitializeComponent").Length is not > 0)

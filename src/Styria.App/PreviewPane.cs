@@ -51,6 +51,7 @@ public sealed class PreviewPane : DockPanel
     private XamlPreview? _preview;
     private Size _designed;
 
+    /// <summary>Makes the pane.</summary>
     public PreviewPane()
     {
         var bar = new StackPanel
@@ -88,11 +89,18 @@ public sealed class PreviewPane : DockPanel
     /// <summary>Something to tell the user, such as what a click would run.</summary>
     public event Action<string>? Told;
 
+    /// <summary>Chooses a size for the preview.</summary>
+    /// <param name="index">The place of the size in the list.</param>
     public void SelectSize(int index) => _size.SelectedIndex = index;
 
+    /// <summary>Chooses a theme for the preview.</summary>
+    /// <param name="index">The place of the theme in the list.</param>
     public void SelectTheme(int index) => _theme.SelectedIndex = index;
 
     /// <summary>Shows a document. If it hasn't changed, what was typed is still there.</summary>
+    /// <param name="document">The document to show.</param>
+    /// <param name="project">The project it belongs to, or null.</param>
+    /// <param name="path">The path of the file, or null.</param>
     public void Show(XamlDocument document, ProjectContext? project, string? path)
     {
         (_document, _project, _path) = (document, project, path);
@@ -146,6 +154,8 @@ public sealed class PreviewPane : DockPanel
     }
 
     /// <summary>Handlers aren't run here, so say which one would have been.</summary>
+    /// <param name="sender">The control that was clicked.</param>
+    /// <param name="e">The event data.</param>
     private void OnClick(object? sender, RoutedEventArgs e)
     {
         if (_preview is null || _document is null || e.Source is not Control source

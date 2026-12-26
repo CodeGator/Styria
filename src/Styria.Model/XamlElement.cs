@@ -13,6 +13,7 @@ public sealed record XamlAttribute(
     /// <summary>The position just after the closing quote.</summary>
     public int End => ValueStart + ValueLength + 1;
 
+    /// <summary>Whether it declares a namespace rather than sets a value.</summary>
     public bool IsNamespaceDeclaration => Name == "xmlns" || Name.StartsWith("xmlns:", StringComparison.Ordinal);
 }
 

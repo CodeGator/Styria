@@ -11,6 +11,7 @@ public sealed record GuideSection(string Title, string[] Text, string? Picture =
 /// <summary>What the user guide says. It is to be kept in step with the program.</summary>
 public static class UserGuide
 {
+    /// <summary>The title of the section on the keys and the mouse.</summary>
     public const string KeysTitle = "Keyboard and mouse";
 
     /// <summary>The keys and the mouse, and what they do. The last section of the guide.</summary>
@@ -41,6 +42,7 @@ public static class UserGuide
         ("Alt while dragging", "Move or resize without snapping"),
     ];
 
+    /// <summary>The sections of the guide.</summary>
     public static readonly GuideSection[] Sections =
     [
         new("Getting started",

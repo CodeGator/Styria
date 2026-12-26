@@ -41,6 +41,8 @@ public sealed partial class MainWindow
     /// A new place to show a panel's one view in. A view can only be in one place, so it is taken
     /// from wherever it was last.
     /// </summary>
+    /// <param name="view">The view to show, or null.</param>
+    /// <returns>The control to put in the panel.</returns>
     private static Control Hold(Control? view)
     {
         var holder = new Decorator();
@@ -83,10 +85,15 @@ public sealed partial class MainWindow
             _factory.CloseWindow(window);
     }
 
+    /// <summary>Puts the panels back where they started.</summary>
     public void ResetLayout() => Arrange(Panels.Default);
 
+    /// <summary>How the panels are arranged now.</summary>
     public SavedLayout Layout => Panels.Capture(_root!);
 
+    /// <summary>Whether a panel is open.</summary>
+    /// <param name="name">The name of the panel.</param>
+    /// <returns>True if the panel is shown; otherwise, false.</returns>
     public bool IsPanelShown(string name)
     {
         var panel = _panels!.All.First(p => p.Id == name);
@@ -97,6 +104,8 @@ public sealed partial class MainWindow
     private static IEnumerable<IDockable> Under(IDock dock) =>
         (dock.VisibleDockables ?? []).SelectMany(d => d is IDock inner ? Under(inner).Prepend(d) : [d]);
 
+    /// <summary>Closes a panel.</summary>
+    /// <param name="name">The name of the panel.</param>
     public void HidePanel(string name)
     {
         if (IsPanelShown(name))
@@ -104,6 +113,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Brings a panel back if it was closed, and to the front if it is behind a tab.</summary>
+    /// <param name="name">The name of the panel.</param>
     public void ShowPanel(string name)
     {
         var panel = _panels!.All.First(p => p.Id == name);
@@ -153,6 +163,8 @@ public sealed partial class MainWindow
         return view;
     }
 
+    /// <summary>Keeps the arrangement of the panels when the window closes.</summary>
+    /// <param name="e">The event data.</param>
     protected override void OnClosed(EventArgs e)
     {
         if (_layoutFile is not null)
@@ -164,6 +176,9 @@ public sealed partial class MainWindow
     /// <summary>
     /// Where the pointer is over a control, which may be in another window: a panel can float.
     /// </summary>
+    /// <param name="e">The pointer's event data.</param>
+    /// <param name="target">The control the position is relative to.</param>
+    /// <returns>The position of the pointer.</returns>
     private static Point At(PointerEventArgs e, Visual target)
     {
         if (e.Source is Visual source && TopLevel.GetTopLevel(source) is { } from

@@ -39,6 +39,8 @@ public sealed partial class MainWindow
     private readonly StackPanel _projectTools = new() { Spacing = 2 };
 
     /// <summary>A control's key among the buttons: a project's own may share a name with another.</summary>
+    /// <param name="item">The control.</param>
+    /// <returns>The key.</returns>
     private static string ToolKey(PaletteItem item) => item.Space is null ? item.Name : $"{item.Space}.{item.Name}";
 
     private HashSet<string>? _hiddenTools;
@@ -67,12 +69,15 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>Takes a control's button off the toolbox.</summary>
+    /// <param name="key">The control's key among the buttons.</param>
     public void HideTool(string key)
     {
         HiddenTools.Add(key);
         KeepHiddenTools();
     }
 
+    /// <summary>Puts back every button that was taken off the toolbox.</summary>
     public void ShowHiddenTools()
     {
         HiddenTools.Clear();

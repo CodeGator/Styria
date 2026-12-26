@@ -50,6 +50,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A button that can't be pressed still says why.</summary>
+    /// <param name="button">The button.</param>
+    /// <param name="tip">What to say.</param>
     private static void Explain(Button button, string tip)
     {
         ToolTip.SetShowOnDisabled(button, true);
@@ -78,6 +80,7 @@ public sealed partial class MainWindow
     private static string AvaloniaVersion =>
         typeof(Avalonia.Application).Assembly.GetName().Version!.ToString(3);
 
+    /// <summary>What the status line says.</summary>
     public string Status => _status.Text ?? "";
 
     private IntPtr WindowHandle => TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
@@ -91,6 +94,7 @@ public sealed partial class MainWindow
             Running = RunAsync(formOnly);
     }
 
+    /// <summary>Stops the app that is running, if there is one.</summary>
     public void StopApp()
     {
         try
@@ -103,6 +107,7 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>Builds the project and runs its app, or only the form being edited.</summary>
     /// <param name="formOnly">Open just the form being edited, not the app it is part of.</param>
     private async Task RunAsync(bool formOnly)
     {

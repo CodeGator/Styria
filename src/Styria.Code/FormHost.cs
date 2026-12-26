@@ -15,6 +15,12 @@ namespace Styria.Code;
 /// </summary>
 public static class FormHost
 {
+    private static readonly string[] AvaloniaPackages = ["Avalonia", "Avalonia.Desktop", "Avalonia.Themes.Fluent"];
+
+    /// <summary>Writes an app to show a form in.</summary>
+    /// <param name="projectFile">The path of the project file.</param>
+    /// <param name="className">The form's full class name.</param>
+    /// <param name="avaloniaVersion">The version of Avalonia to use.</param>
     /// <returns>The project file of the app that was written.</returns>
     /// <exception cref="InvalidDataException">The project can't be read.</exception>
     public static async Task<string> CreateAsync(string projectFile, string className, string avaloniaVersion)
@@ -35,7 +41,7 @@ public static class FormHost
                 new XElement("Nullable", "disable"),
                 new XElement("ImplicitUsings", "disable")),
             new XElement("ItemGroup",
-                new[] { "Avalonia", "Avalonia.Desktop", "Avalonia.Themes.Fluent" }.Select(name =>
+                AvaloniaPackages.Select(name =>
                     new XElement("PackageReference", new XAttribute("Include", name), new XAttribute("Version", version))),
                 references));
 
@@ -54,6 +60,9 @@ public static class FormHost
     private const UnixFileMode PrivateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
     /// <summary>The folder the app for a form is written to: the same for the same form, and the user's alone.</summary>
+    /// <param name="projectFile">The path of the project file.</param>
+    /// <param name="className">The form's full class name.</param>
+    /// <returns>The path of the folder.</returns>
     public static string FolderFor(string projectFile, string className)
     {
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(projectFile) + "|" + className)))[..12];
@@ -154,6 +163,9 @@ public static class FormHost
     /// <summary>
     /// The project's own Application, or else that of a project of the solution that uses it.
     /// </summary>
+    /// <param name="project">The path of the project file.</param>
+    /// <param name="assembly">The path of the project's assembly.</param>
+    /// <returns>The application found, or null if there is none.</returns>
     private static Borrowed? FindApplication(string project, string assembly)
     {
         if (ApplicationIn(project) is { } own)
@@ -201,6 +213,8 @@ public static class FormHost
     }
 
     /// <summary>The full name of the class in a project's folder that derives from Application.</summary>
+    /// <param name="project">The path of the project file.</param>
+    /// <returns>The full name of the class, or null if there is none.</returns>
     private static string? ApplicationIn(string project)
     {
         var folder = Path.GetDirectoryName(project)!;

@@ -101,6 +101,9 @@ public sealed partial class MainWindow : Window
     private int? _selected;
     private bool _syncing;
 
+    /// <summary>Makes the window.</summary>
+    /// <param name="path">The path of a form to open, or null.</param>
+    /// <param name="layoutFile">Where the arrangement of the panels is kept, or null for the usual place.</param>
     public MainWindow(string? path, string? layoutFile = null)
     {
         _layoutFile = layoutFile;
@@ -218,6 +221,7 @@ public sealed partial class MainWindow : Window
         Title = _path is null ? "Styria" : $"{(Dirty ? "● " : "")}{Path.GetFileName(_path)} - Styria";
 
     /// <summary>What is on disk, if the file is there and differs from what was last read or written.</summary>
+    /// <returns>The bytes, or null if the file is not there or has not changed.</returns>
     private byte[]? ChangedOnDisk()
     {
         if (_path is null || !File.Exists(_path))
@@ -254,6 +258,8 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>Opens a form, asking first about unsaved changes.</summary>
+    /// <param name="path">The path of the form.</param>
     public void Open(string path)
     {
         try
@@ -350,6 +356,7 @@ public sealed partial class MainWindow : Window
     /// Asks MSBuild where a trusted project's assembly is before the file is opened, so that
     /// opening it does not hold the window up. Whatever is wrong with the project is told by Open.
     /// </summary>
+    /// <param name="path">The path of the file.</param>
     private static async Task PrepareAsync(string path)
     {
         try
@@ -392,6 +399,10 @@ public sealed partial class MainWindow : Window
         Open(path);
     }
 
+    /// <summary>Changes a property of an element.</summary>
+    /// <param name="id">The id of the element.</param>
+    /// <param name="name">The name of the property.</param>
+    /// <param name="value">The new value.</param>
     public void Change(int id, string name, string value) =>
         Edit($"Changed {name}", copy =>
         {
@@ -399,6 +410,9 @@ public sealed partial class MainWindow : Window
             return id;
         });
 
+    /// <summary>Takes a property off an element, so that it has its usual value.</summary>
+    /// <param name="id">The id of the element.</param>
+    /// <param name="name">The name of the property.</param>
     public void Reset(int id, string name) =>
         Edit($"Reset {name}", copy =>
         {
@@ -406,6 +420,8 @@ public sealed partial class MainWindow : Window
             return id;
         });
 
+    /// <summary>Adds a control to the design.</summary>
+    /// <param name="item">The control to add.</param>
     public void Add(PaletteItem item)
     {
         if (_document is null)
@@ -420,6 +436,7 @@ public sealed partial class MainWindow : Window
             copy => copy.Insert(place.ParentId, XamlPreview.Written(copy, item), place.AfterId));
     }
 
+    /// <summary>Deletes the selected controls.</summary>
     public void DeleteSelected()
     {
         if (_document is null)
@@ -437,11 +454,15 @@ public sealed partial class MainWindow : Window
         });
     }
 
+    /// <summary>Takes back the last change.</summary>
     public void Undo() => Step(_undo, _redo, "Undone");
 
+    /// <summary>Makes again the change that was taken back.</summary>
     public void Redo() => Step(_redo, _undo, "Redone");
 
     /// <summary>Makes an edit on a copy, and keeps it only if the copy can still be drawn.</summary>
+    /// <param name="done">What the edit is called, for undo.</param>
+    /// <param name="edit">Makes the change, giving the id to select afterward, or null.</param>
     private void Edit(string done, Func<XamlDocument, int?> edit)
     {
         if (_document is null || Blocked())
@@ -495,6 +516,8 @@ public sealed partial class MainWindow : Window
     }
 
     // Keys are handled here, after the focused control, so that a text box keeps its own.
+    /// <summary>Answers the keys of the window.</summary>
+    /// <param name="e">The event data.</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -762,6 +785,8 @@ public sealed partial class MainWindow : Window
         PlaceOutline();
     }
 
+    /// <summary>Selects an element, or nothing.</summary>
+    /// <param name="id">The id of the element, or null.</param>
     public void Select(int? id)
     {
         Choose(id, [], syncTree: true);
@@ -817,6 +842,7 @@ public sealed partial class MainWindow : Window
 
     private bool Trying => _views.SelectedIndex == 1;
 
+    /// <summary>Shows the view that is chosen, the design, the XAML or the code.</summary>
     public void ShowView()
     {
         CancelDrag();

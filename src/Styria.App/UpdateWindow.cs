@@ -8,6 +8,8 @@ using Styria.Code;
 namespace Styria.App;
 
 /// <summary>Help > Check for updates: says whether a newer release is published, and offers its page.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
+    Justification = "The token source is disposed when the window closes.")]
 public sealed class UpdateWindow : Window
 {
     private readonly StackPanel _body = new() { Spacing = 8 };
@@ -15,6 +17,8 @@ public sealed class UpdateWindow : Window
     private readonly CancellationTokenSource _cancel = new();
     private readonly string _url;
 
+    /// <summary>Makes the window.</summary>
+    /// <param name="url">The address to ask for the latest release.</param>
     public UpdateWindow(string url = UpdateCheck.Latest)
     {
         _url = url;
@@ -76,7 +80,7 @@ public sealed class UpdateWindow : Window
         _body.Children.Clear();
         _body.Children.Add(Words($"You have Styria {Current.ToString(3)}."));
         _body.Children.Add(Words("Looking for a newer version…", Brushes.Gray));
-        var answer = await UpdateCheck.AskAsync(_url, _cancel.Token);
+        var answer = await UpdateCheck.AskAsync(_url, cancel: _cancel.Token);
         _body.Children.RemoveAt(1);
         if (answer.Release is not { } release)
             _body.Children.Add(Words(answer.Problem ?? "The check failed.", Brushes.IndianRed));

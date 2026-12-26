@@ -36,6 +36,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Goes to another of the project's forms, asking first about unsaved changes.</summary>
+    /// <param name="path">The path of the form.</param>
     public async Task OpenFromProject(string path)
     {
         if (!string.Equals(Path.GetFullPath(path), _path, StringComparison.OrdinalIgnoreCase) && await MayDiscard())

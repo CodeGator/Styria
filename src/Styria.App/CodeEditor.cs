@@ -12,6 +12,9 @@ using System.Globalization;
 namespace Styria.App;
 
 /// <summary>An error to mark: its line and column, both from 1, and what is wrong.</summary>
+/// <param name="Line">The line, from 1.</param>
+/// <param name="Column">The column, from 1.</param>
+/// <param name="Message">What is wrong.</param>
 public sealed record EditorError(int Line, int Column, string Message);
 
 /// <summary>A source editor that marks errors on their lines and can light up a stretch of text.</summary>
@@ -35,13 +38,15 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
     private (int Start, int End) _lit;
     private bool _setting;
 
-    /// <param name="language">The name of a highlighting definition, such as XML or C#.</param>
+    /// <summary>Raised when the caret moves.</summary>
     public event Action? CaretMoved;
 
     /// <summary>Where the caret is, counting from one.</summary>
     public (int Line, int Column) Caret => (_editor.TextArea.Caret.Line, _editor.TextArea.Caret.Column);
 
     /// <summary>Puts the caret at a place counted from one, and brings it into view.</summary>
+    /// <param name="line">The line, from 1.</param>
+    /// <param name="column">The column, from 1.</param>
     public void GoTo(int line, int column)
     {
         var at = Math.Clamp(line, 1, _editor.Document.LineCount);
@@ -55,6 +60,9 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
         }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
+    /// <summary>Makes an editor.</summary>
+    /// <param name="language">The name of a highlighting definition, such as XML or C#.</param>
+    /// <param name="indent">The number of spaces in a level of indentation.</param>
     public CodeEditor(string language, int indent)
     {
         BorderBrush = Brushes.LightGray;
@@ -89,10 +97,13 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
     /// <summary>A position in the text was clicked.</summary>
     public event Action<int>? Clicked;
 
+    /// <summary>The text being edited.</summary>
     public string Text => _editor.Document.Text;
 
+    /// <summary>The errors now marked.</summary>
     public IReadOnlyList<EditorError> Errors { get; private set; } = [];
 
+    /// <summary>The text that is lit up.</summary>
     public string Highlighted => _editor.Document.GetText(_lit.Start, _lit.End - _lit.Start);
 
     KnownLayer IBackgroundRenderer.Layer => KnownLayer.Selection;
@@ -102,6 +113,7 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
     /// scrolling and the editor's own undo survive a change made by the designer.
     /// </summary>
     /// <param name="fresh">A different file: nothing of the old one is to be undone back to.</param>
+    /// <param name="text">The text to show.</param>
     public void SetText(string text, bool fresh = false)
     {
         var old = _editor.Document.Text;
@@ -127,6 +139,8 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
     }
 
     /// <summary>Types over part of the text, as the user would.</summary>
+    /// <param name="find">The text to type over.</param>
+    /// <param name="replacement">The text to put in its place.</param>
     public void Type(string find, string replacement)
     {
         var at = Text.IndexOf(find, StringComparison.Ordinal);
@@ -134,6 +148,8 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
     }
 
     /// <summary>Lights up a stretch of text, bringing it into view unless the user is in the editor.</summary>
+    /// <param name="start">Where the stretch starts.</param>
+    /// <param name="end">Where the stretch ends.</param>
     public void Highlight(int start, int end)
     {
         var length = _editor.Document.TextLength;
@@ -147,6 +163,7 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
     }
 
     /// <summary>Hovering over a marked line gives its messages in full.</summary>
+    /// <param name="point">Where the pointer is.</param>
     private void ShowTip(Point point)
     {
         var view = _editor.TextArea.TextView;
@@ -156,6 +173,8 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
         ToolTip.SetTip(view, messages.Length == 0 ? null : messages);
     }
 
+    /// <summary>Marks errors, replacing any marked before.</summary>
+    /// <param name="errors">The errors to mark.</param>
     public void SetErrors(IReadOnlyList<EditorError> errors)
     {
         Errors = errors;
@@ -205,6 +224,8 @@ public sealed partial class CodeEditor : Border, IBackgroundRenderer
     /// Writes each message beside its line, or under it when there is no room. This is above the
     /// text, so that a message under its line can be read.
     /// </summary>
+    /// <param name="context">What to draw with.</param>
+    /// <param name="layer">The layer being drawn.</param>
     private void DrawMessages(DrawingContext context, Visual layer)
     {
         var view = _editor.TextArea.TextView;

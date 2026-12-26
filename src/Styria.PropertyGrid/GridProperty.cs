@@ -3,9 +3,13 @@ namespace Styria.PropertyGrid;
 /// <summary>What kind of editor suits a property.</summary>
 public enum GridEditor
 {
+    /// <summary>Any text.</summary>
     Text,
+    /// <summary>A choice of true or false.</summary>
     TrueFalse,
+    /// <summary>A choice from a list.</summary>
     Choice,
+    /// <summary>A color.</summary>
     Color,
     /// <summary>A comma-separated list of rows or columns, with buttons to add and remove.</summary>
     Definitions,

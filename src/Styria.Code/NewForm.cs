@@ -9,6 +9,9 @@ namespace Styria.Code;
 public static class NewForm
 {
     /// <summary>The full class name a form at a path would have in its project.</summary>
+    /// <param name="projectFile">The path of the project file.</param>
+    /// <param name="xamlPath">The path of the form.</param>
+    /// <returns>The full class name.</returns>
     /// <exception cref="InvalidDataException">The file's name can't name a class.</exception>
     public static async Task<string> ClassNameForAsync(string projectFile, string xamlPath)
     {
@@ -29,7 +32,10 @@ public static class NewForm
         return clean.Length > 0 && char.IsDigit(clean[0]) ? "_" + clean : clean;
     }
 
+    /// <summary>The XAML of a new form.</summary>
     /// <param name="className">The full name of its class, or null for XAML with no code.</param>
+    /// <param name="window">True for a window; false for a user control.</param>
+    /// <returns>The XAML.</returns>
     public static string Xaml(bool window, string? className)
     {
         var root = window ? "Window" : "UserControl";
@@ -40,6 +46,10 @@ public static class NewForm
             + $"  <StackPanel Margin=\"16\" Spacing=\"8\">\n  </StackPanel>\n</{root}>\n").ReplaceLineEndings();
     }
 
+    /// <summary>The code-behind of a new form.</summary>
+    /// <param name="window">True for a window; false for a user control.</param>
+    /// <param name="className">The full name of the class.</param>
+    /// <returns>The code.</returns>
     public static string CodeBehind(bool window, string className)
     {
         var dot = className.LastIndexOf('.');
@@ -51,6 +61,10 @@ public static class NewForm
     }
 
     /// <summary>XAML with the class it names changed.</summary>
+    /// <param name="xaml">The XAML.</param>
+    /// <param name="from">The class named now.</param>
+    /// <param name="to">The class to name.</param>
+    /// <returns>The changed XAML.</returns>
     public static string RenameXaml(string xaml, string from, string to) =>
         Regex.Replace(xaml, $"""(:Class\s*=\s*["']){Regex.Escape(from)}(?=["'])""", m => m.Groups[1].Value + to);
 
@@ -58,6 +72,10 @@ public static class NewForm
     /// A code-behind file with its class renamed. If the class moves to another namespace, the
     /// old one is still used, so that what was beside it is still found.
     /// </summary>
+    /// <param name="code">The code-behind text.</param>
+    /// <param name="from">The class's full name now.</param>
+    /// <param name="to">The class's new full name.</param>
+    /// <returns>The changed code.</returns>
     public static string RenameCode(string code, string from, string to)
     {
         var (oldSpace, oldName) = Split(from);

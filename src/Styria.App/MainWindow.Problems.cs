@@ -11,8 +11,15 @@ public sealed partial class MainWindow
     private readonly ListBox _problems = new();
     private IReadOnlyList<BuildError> _buildElsewhere = [];
 
+    /// <summary>Something wrong in a file, to be listed.</summary>
+    /// <param name="File">The path of the file, or empty if it names no place.</param>
+    /// <param name="Line">The line, from 1.</param>
+    /// <param name="Column">The column, from 1.</param>
+    /// <param name="Message">What is wrong.</param>
     public sealed record Problem(string File, int Line, int Column, string Message)
     {
+        /// <summary>The problem as it is listed.</summary>
+        /// <returns>The file and line, then what is wrong.</returns>
         public override string ToString() =>
             File.Length == 0 ? Message : $"{Path.GetFileName(File)}, line {Line}: {Message}";
     }
@@ -31,6 +38,7 @@ public sealed partial class MainWindow
         };
     }
 
+    /// <summary>What is listed as wrong.</summary>
     public IReadOnlyList<Problem> Problems { get; private set; } = [];
 
     private void ShowProblems()
@@ -50,6 +58,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Shows where a problem is, if it is in a file that is open here.</summary>
+    /// <param name="problem">The problem to show.</param>
     public void GoTo(Problem problem)
     {
         var editor = problem.File.Equals(_path, StringComparison.OrdinalIgnoreCase) ? _xaml

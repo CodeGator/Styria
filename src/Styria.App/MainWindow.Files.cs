@@ -10,6 +10,8 @@ public sealed partial class MainWindow
     private static readonly FilePickerFileType XamlFiles = new("Avalonia XAML") { Patterns = ["*.axaml"] };
 
     /// <summary>The folder of the nearest project file above a path, trusted or not.</summary>
+    /// <param name="path">The path of a file.</param>
+    /// <returns>The project's folder, or null if there is none.</returns>
     private static DirectoryInfo? ProjectFolderOf(string path)
     {
         var folder = new FileInfo(path).Directory;
@@ -19,11 +21,16 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The project a path belongs to, if it has just one and its folder is trusted.</summary>
+    /// <param name="path">The path of a file.</param>
+    /// <returns>The path of the project file, or null.</returns>
     private static string? ProjectFileOf(string path) =>
         ProjectFolderOf(path) is { } folder && TrustStore.Default.IsTrusted(folder.FullName)
             && folder.GetFiles("*.csproj") is [var only] ? only.FullName : null;
 
     /// <summary>Has the system's dialog open over this window.</summary>
+    /// <typeparam name="T">The type of what the dialog gives.</typeparam>
+    /// <param name="show">Opens the dialog.</param>
+    /// <returns>What the dialog gave.</returns>
     private async Task<T> Centered<T>(Func<Task<T>> show)
     {
         using var closed = new CancellationTokenSource();
@@ -68,6 +75,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Writes a new form, with code-behind if it is in a project, and opens it.</summary>
+    /// <param name="path">The path of the new form.</param>
+    /// <param name="window">True for a window; false for a user control.</param>
     public async Task New(string path, bool window)
     {
         path = Path.GetFullPath(path);
@@ -97,6 +106,7 @@ public sealed partial class MainWindow
     /// Saves what is on screen under another name, leaving the old files as they were, and goes on
     /// with the new ones. The class is renamed to match, as two forms can't share one.
     /// </summary>
+    /// <param name="path">The path to save under.</param>
     public async Task SaveAs(string path)
     {
         if (_document is null || _path is null)

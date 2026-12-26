@@ -62,6 +62,7 @@ public sealed class ProjectContext
         }
     }
 
+    /// <summary>The project's assembly.</summary>
     public Assembly Assembly { get; }
 
     /// <summary>The project's assembly, and those of the projects it refers to.</summary>
@@ -79,11 +80,14 @@ public sealed class ProjectContext
     }
 
     /// <summary>The assembly names of the referenced projects, which are usually their file names.</summary>
+    /// <returns>The assembly names.</returns>
     private List<string> ReferencedProjects() => References("ProjectReference")
         .Select(path => Path.GetFileNameWithoutExtension(path.Replace('\\', '/')))
         .Where(n => n.Length > 0).Distinct().ToList();
 
     /// <summary>What the project file itself asks for, of one kind.</summary>
+    /// <param name="kind">The kind of item.</param>
+    /// <returns>What the items name.</returns>
     private List<string> References(string kind)
     {
         try
@@ -136,6 +140,7 @@ public sealed class ProjectContext
     /// Which assemblies each package gives the project, and where they are, from the record that
     /// restoring it leaves. A library's build doesn't copy them beside its own.
     /// </summary>
+    /// <returns>Each package, its assembly and where it is.</returns>
     private List<(string Package, string Assembly, string Path)> Recorded()
     {
         var found = ReadRecord(_directory, out var warning);
@@ -188,6 +193,8 @@ public sealed class ProjectContext
     public bool Outdated { get; private set; }
 
     /// <summary>The project file of the nearest folder above a file, or null if there is none.</summary>
+    /// <param name="xamlPath">The path of the file.</param>
+    /// <returns>The project file, or null.</returns>
     /// <exception cref="InvalidDataException">The folder has more than one project file.</exception>
     private static FileInfo? ProjectOf(string xamlPath)
     {
@@ -205,11 +212,15 @@ public sealed class ProjectContext
     }
 
     /// <summary>The project of the nearest folder above a file, or null if there is none.</summary>
+    /// <param name="xamlPath">The path of the file.</param>
+    /// <returns>The project, or null.</returns>
     /// <remarks>Call <see cref="PrepareAsync"/> first where the caller must not wait on MSBuild.</remarks>
     /// <exception cref="InvalidDataException">The project can't be used as it is.</exception>
     public static ProjectContext? FindFor(string xamlPath) => ProjectOf(xamlPath) is { } project ? Open(project) : null;
 
     /// <summary>The address the file has inside the built program, for the relative paths in it.</summary>
+    /// <param name="xamlPath">The path of the file.</param>
+    /// <returns>The address.</returns>
     public Uri AddressOf(string xamlPath)
     {
         var relative = Path.GetRelativePath(_directory, Path.GetFullPath(xamlPath)).Replace('\\', '/');
@@ -217,6 +228,7 @@ public sealed class ProjectContext
     }
 
     /// <summary>A new copy of the project's application, with its resources and styles.</summary>
+    /// <returns>The application, or null if there is none.</returns>
     internal Application? CreateApplication()
     {
         var type = Assembly.GetTypes().FirstOrDefault(t => !t.IsAbstract && t.IsSubclassOf(typeof(Application)));
@@ -266,6 +278,9 @@ public sealed class ProjectContext
     /// Asks MSBuild, without holding anything up, where the assembly of the project a file belongs
     /// to will be, so that opening the file then has no need to wait for it.
     /// </summary>
+    /// <param name="xamlPath">The path of the form.</param>
+    /// <param name="runner">Runs dotnet, or null to run the real one.</param>
+    /// <param name="cancel">Cancels the question.</param>
     /// <exception cref="InvalidDataException">The project can't be read.</exception>
     public static async Task PrepareAsync(string xamlPath, IDotnetRunner? runner = null, CancellationToken cancel = default)
     {
@@ -274,6 +289,8 @@ public sealed class ProjectContext
     }
 
     /// <summary>Where the project's assembly goes; only if not already told by <see cref="PrepareAsync"/> is it waited for.</summary>
+    /// <param name="project">The project file.</param>
+    /// <returns>The path of the assembly.</returns>
     private static string OutputOf(FileInfo project) =>
         KnownOutput(project) ?? Task.Run(() => OutputOfAsync(project, null, default)).GetAwaiter().GetResult();
 

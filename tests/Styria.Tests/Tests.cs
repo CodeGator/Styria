@@ -312,6 +312,9 @@ public class TestApp : Application
 
 public class PreviewTests
 {
+    private static readonly string[] LayoutPanels = ["Toolbox", "Project", "Tree", "Events"];
+    private static readonly string[] GuidePanels = ["Toolbox", "Project", "Tree", "Properties", "Events", "Problems"];
+
     internal static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(TestApp));
 
     private static Task OnScreen(Action<XamlDocument, XamlPreview> test) => Session.Dispatch(() =>
@@ -1536,7 +1539,7 @@ public class PreviewTests
         picker.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.True(window.Title!.StartsWith("●"), window.Status);
+        Assert.True(window.Title!.StartsWith('●'), window.Status);
         Assert.Equal("Avalonia.Controls.ColorPicker", window.LitTool);
         window.Undo();
         window.Close();
@@ -1568,7 +1571,7 @@ public class PreviewTests
             Dispatcher.UIThread.RunJobs();
             // The nth element of a kind, as "Button 2".
             test(preview, Fresh, (document, which) => document.Elements
-                .Where(e => e.LocalName == which.Split(' ')[0]).ElementAt(int.Parse(which.Split(' ')[1])).Id);
+                .Where(e => e.LocalName == which.Split(' ')[0]).ElementAt(int.Parse(which.Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture)).Id);
             window.Close();
         }, CancellationToken.None);
 
@@ -1886,7 +1889,7 @@ public class PreviewTests
             [new SavedDock("tabs", Panels: ["Toolbox", "Tree"]), new SavedDock("centre")]), ["Events"], []);
         File.WriteAllText(kept, System.Text.Json.JsonSerializer.Serialize(old));
         var panels = new Panels(new Dock.Model.Mvvm.Factory(),
-            new[] { "Toolbox", "Project", "Tree", "Events" }.Select(n => new ToolPanel(n, null!)).ToList(),
+            LayoutPanels.Select(n => new ToolPanel(n, null!)).ToList(),
             new CentrePanel(null!));
 
         var read = panels.Read(kept);
@@ -2183,7 +2186,7 @@ public class PreviewTests
     public Task The_guide_names_every_panel_control_and_shortcut() => Session.Dispatch(() =>
     {
         var text = string.Join('\n', Styria.App.UserGuide.Sections.SelectMany(s => s.Text));
-        foreach (var panel in new[] { "Toolbox", "Project", "Tree", "Properties", "Events", "Problems" })
+        foreach (var panel in GuidePanels)
             Assert.Contains($"• {panel}:", text);
 
         // Every key a menu shows is in the list of keys.

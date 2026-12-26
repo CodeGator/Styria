@@ -58,6 +58,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The named controls of the project's XAML files, this one as it stands now.</summary>
+    /// <returns>The XAML classes of the project.</returns>
     private List<XamlClass> XamlClasses()
     {
         var found = new List<XamlClass>();

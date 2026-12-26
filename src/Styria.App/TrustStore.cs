@@ -17,6 +17,7 @@ public class TrustStore
     public static TrustStore Default { get; set; } = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "trusted.json"));
 
+    /// <summary>Opens a list of trusted folders.</summary>
     /// <param name="file">Where the folders are kept between runs, or null to keep them for this run only.</param>
     public TrustStore(string? file)
     {
@@ -39,9 +40,13 @@ public class TrustStore
 
     private static string Normal(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
 
+    /// <summary>Whether a folder is trusted.</summary>
+    /// <param name="folder">The path of the folder.</param>
+    /// <returns>True if the folder is trusted; otherwise, false.</returns>
     public virtual bool IsTrusted(string folder) => _folders.Contains(Normal(folder));
 
     /// <summary>Trusts a folder from now on. It stays trusted for this run even if the list can't be written.</summary>
+    /// <param name="folder">The path of the folder.</param>
     /// <exception cref="IOException">The list could not be written.</exception>
     /// <exception cref="UnauthorizedAccessException">The list could not be written.</exception>
     public void Trust(string folder)

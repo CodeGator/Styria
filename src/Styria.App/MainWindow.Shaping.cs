@@ -130,6 +130,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Resizes a control by how far each of its edges moves.</summary>
+    /// <param name="id">The id of the control.</param>
+    /// <param name="edges">How far each edge moves.</param>
     public void Resize(int id, Thickness edges)
     {
         if (_preview is not { } preview)
@@ -144,6 +146,10 @@ public sealed partial class MainWindow
     /// <summary>
     /// Whether a drag of an element is moving it about where it is, rather than to another place.
     /// </summary>
+    /// <param name="e">The pointer's event data.</param>
+    /// <param name="element">The id of the element.</param>
+    /// <param name="start">Where the drag started.</param>
+    /// <returns>True if it moves about freely; otherwise, false.</returns>
     private bool MovesFreely(PointerEventArgs e, int element, Point start)
     {
         if (_preview is null || _document is null || !_designer.IsVisible

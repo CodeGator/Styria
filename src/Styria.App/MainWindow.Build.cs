@@ -13,6 +13,7 @@ public sealed partial class MainWindow
     public Task Building => _builds.Building;
 
     /// <summary>The project of the open file, or null if it has none or its folder is not trusted.</summary>
+    /// <returns>The path of the project file, or null.</returns>
     private string? ProjectFile() => _path is null ? null : ProjectFileOf(_path);
 
     private void Build()
@@ -80,6 +81,9 @@ public sealed partial class MainWindow
     }
 
     /// <summary>What is known now, and what the build found on other lines.</summary>
+    /// <param name="now">What is known now.</param>
+    /// <param name="built">What the build found.</param>
+    /// <returns>The errors to show.</returns>
     private static List<EditorError> With(IReadOnlyList<EditorError> now, IReadOnlyList<EditorError> built) =>
         [.. now, .. built.Where(b => now.All(n => n.Line != b.Line))];
 }

@@ -15,6 +15,10 @@ public sealed partial class MainWindow
     /// <summary>
     /// How much further the box of the selected control should go to line up, showing the guides.
     /// </summary>
+    /// <param name="box">Where the control would be.</param>
+    /// <param name="across">The id of the control that is moved across, or null.</param>
+    /// <param name="down">The id of the control that is moved down, or null.</param>
+    /// <returns>How much further to go.</returns>
     private Vector SnapBox(Rect box, int? across, int? down)
     {
         if (_preview is null || _document is null || _selected is not { } id

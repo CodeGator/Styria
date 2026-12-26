@@ -155,6 +155,10 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A menu item that does what a toolbar button does, and is off when it is.</summary>
+    /// <param name="header">The words on the menu item.</param>
+    /// <param name="button">The toolbar button it follows.</param>
+    /// <param name="gesture">The keys that do the same, or null.</param>
+    /// <returns>The new menu item.</returns>
     private MenuItem Like(string header, Button button, KeyGesture? gesture)
     {
         var item = Item(header, gesture, () =>

@@ -5,7 +5,26 @@ using Avalonia.Media;
 namespace Styria.App;
 
 /// <summary>Which side or middle controls are lined up by.</summary>
-public enum Alignment { Left, Center, Right, Top, Middle, Bottom }
+public enum Alignment
+{
+    /// <summary>Along the left edges.</summary>
+    Left,
+
+    /// <summary>Along the horizontal centres.</summary>
+    Center,
+
+    /// <summary>Along the right edges.</summary>
+    Right,
+
+    /// <summary>Along the top edges.</summary>
+    Top,
+
+    /// <summary>Along the vertical middles.</summary>
+    Middle,
+
+    /// <summary>Along the bottom edges.</summary>
+    Bottom,
+}
 
 /// <summary>
 /// Several controls selected at once. One of them leads: it has the handles, the properties shown
@@ -28,6 +47,7 @@ public sealed partial class MainWindow
     /// The selected controls to act on, in the file's order: not the root, and not one that is
     /// inside another of them.
     /// </summary>
+    /// <returns>The ids of the controls.</returns>
     private List<int> Tops()
     {
         var chosen = Selection.ToHashSet();
@@ -48,6 +68,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Adds a control to the selection to lead it, or takes it out.</summary>
+    /// <param name="id">The id of the control.</param>
     public void Toggle(int id)
     {
         if (_document is null)
@@ -87,6 +108,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Changes several elements where they are, so that the same ones stay selected.</summary>
+    /// <param name="done">What the edit is called, for undo.</param>
+    /// <param name="edit">Makes the change.</param>
     private void EditSelected(string done, Action<Model.XamlDocument> edit)
     {
         var (leading, others) = (_selected, _others.ToList());
@@ -99,6 +122,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Gives a property to every selected control that has it; a name only to the leader.</summary>
+    /// <param name="name">The name of the property.</param>
+    /// <param name="value">The value to give, or null to take it off.</param>
     private void SetOnSelection(string name, string? value)
     {
         if (_selected is not { } id || _preview is null || _document is null)
@@ -127,6 +152,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Lines the other selected controls up with the leading one, where they are free to move.</summary>
+    /// <param name="how">How to line them up.</param>
     public void Align(Alignment how)
     {
         if (!CanChange || _preview is not { } preview || _selected is not { } leading)
@@ -165,6 +191,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Gives the other selected controls the leading one's width, height or both.</summary>
+    /// <param name="width">Whether to match the width.</param>
+    /// <param name="height">Whether to match the height.</param>
     public void MatchSize(bool width, bool height)
     {
         if (!CanChange || _preview is not { } preview || _selected is not { } leading)
@@ -212,6 +240,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Outlines the selected controls other than the leading one.</summary>
+    /// <param name="by">How far the leading control has moved.</param>
     private void PlaceOthers(Vector by)
     {
         while (_otherOutlines.Count < _others.Count)

@@ -58,7 +58,7 @@ public class UpdateCheckAskTests
         new(_ => Task.FromResult(new HttpResponseMessage(code) { Content = new StringContent(body) }));
 
     private static Task<UpdateAnswer> Ask(HttpMessageHandler handler, CancellationToken cancel = default) =>
-        UpdateCheck.AskAsync("https://example.test/latest", cancel, new HttpClient(handler));
+        UpdateCheck.AskAsync("https://example.test/latest", new HttpClient(handler), cancel);
 
     [Fact]
     public async Task The_latest_release_is_read_and_the_request_says_what_asks()

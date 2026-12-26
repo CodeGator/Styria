@@ -26,6 +26,7 @@ internal static class TrustEverything
     internal static void Start() => TrustStore.Default = Everything;
 
     /// <summary>Takes a folder out of what is trusted, until it is trusted by the window; no other test looks at it.</summary>
+    /// <param name="folder">The path of the folder.</param>
     internal static void Distrust(string folder) => Everything.Distrust(folder);
 }
 

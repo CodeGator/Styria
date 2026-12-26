@@ -9,12 +9,15 @@ namespace Styria.Preview;
 /// <param name="IsForm">Whether it is a user control, made as a form of its own.</param>
 /// <param name="Library">The package it comes from; null for the project's own.</param>
 /// <param name="Unprefixed">Whether its library puts it among Avalonia's, to be written without a prefix.</param>
+/// <param name="Name">The control's name.</param>
+/// <param name="Xaml">The XAML written for it.</param>
 public sealed record PaletteItem(
     string Name, string Xaml, string? Space = null, string? Assembly = null, bool IsForm = false,
     string? Library = null, bool Unprefixed = false);
 
 public sealed partial class XamlPreview
 {
+    /// <summary>The controls of Avalonia that can be added.</summary>
     public static IReadOnlyList<PaletteItem> Palette { get; } =
     [
         new("TextBlock", "<TextBlock Text=\"Text\" />"),
@@ -35,6 +38,9 @@ public sealed partial class XamlPreview
     /// Where a new control goes for a selection: inside the selected element if it has room,
     /// otherwise after it in the nearest element around it that does.
     /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="selected">The id of the selected element, or null.</param>
+    /// <returns>The containing element and the element to go after, or null if there is nowhere.</returns>
     public static (int ParentId, int? AfterId)? PlaceFor(XamlDocument document, int? selected)
     {
         int? child = null;
@@ -51,12 +57,19 @@ public sealed partial class XamlPreview
     }
 
     /// <summary>Where a copy of an element, or something pasted on it, goes next to it.</summary>
+    /// <param name="document">The document.</param>
+    /// <param name="id">The id of the element.</param>
+    /// <returns>The containing element and the element to go after, or null if there is nowhere.</returns>
     public static (int ParentId, int? AfterId)? PlaceBeside(XamlDocument document, int id) =>
         document.Elements[id].ParentId is { } parent && HasRoom(document, document.Elements[parent])
             ? (parent, id)
             : PlaceFor(document, id);
 
     /// <summary>A panel always has room; a box with one child only while it is empty.</summary>
+    /// <param name="document">The document.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="leaving">The id of an element that is being moved out, or null.</param>
+    /// <returns>True if there is room; otherwise, false.</returns>
     private static bool HasRoom(XamlDocument document, XamlElement element, int? leaving = null)
     {
         if (element.NamespaceUri != AvaloniaNamespace || FindType(element.NamespaceUri, element.LocalName) is not { } type)

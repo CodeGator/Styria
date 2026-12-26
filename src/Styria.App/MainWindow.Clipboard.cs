@@ -20,6 +20,7 @@ public sealed partial class MainWindow
     private bool CanTake => CanChange && Tops().Count > 0;
 
     /// <summary>The menu entries, made afresh for each menu they go in.</summary>
+    /// <returns>The menu entries.</returns>
     private object[] ClipboardItems()
     {
         MenuItem Entry(string header, Key key, Func<bool> can, Action run)
@@ -56,6 +57,8 @@ public sealed partial class MainWindow
             item.IsEnabled = can();
     }
 
+    /// <summary>Copies the selected controls to the clipboard.</summary>
+    /// <returns>True if anything was copied; otherwise, false.</returns>
     public async Task<bool> CopySelected()
     {
         if (!CanTake || Clipboard is not { } clipboard)
@@ -89,6 +92,7 @@ public sealed partial class MainWindow
         return true;
     }
 
+    /// <summary>Copies the selected controls to the clipboard and deletes them.</summary>
     public async Task CutSelected()
     {
         // Only what is safely on the clipboard is taken out.
@@ -97,6 +101,7 @@ public sealed partial class MainWindow
             DeleteSelected();
     }
 
+    /// <summary>Adds the controls on the clipboard to the design.</summary>
     public async Task Paste()
     {
         if (!CanChange || Clipboard is not { } clipboard)
@@ -124,6 +129,7 @@ public sealed partial class MainWindow
         Put("Pasted", text, itself);
     }
 
+    /// <summary>Adds a copy of each selected control beside it.</summary>
     public void DuplicateSelected()
     {
         if (CanTake)
@@ -170,6 +176,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Moves the selected control a step, where it is free to be moved.</summary>
+    /// <param name="by">How far to move.</param>
     public void Nudge(Vector by)
     {
         if (!CanTake || _preview is not { } preview)

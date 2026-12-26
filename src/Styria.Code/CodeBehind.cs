@@ -6,6 +6,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Styria.Code;
 
 /// <summary>A handler to be written: its name and the type of its event arguments.</summary>
+/// <param name="Name">The handler's name.</param>
+/// <param name="ArgsNamespace">The namespace of the event arguments' type.</param>
+/// <param name="ArgsType">The name of the event arguments' type.</param>
 public sealed record Handler(string Name, string ArgsNamespace, string ArgsType);
 
 /// <summary>
@@ -27,10 +30,13 @@ public sealed class CodeBehind
         _ = Class();
     }
 
+    /// <summary>The text of the code file, as it now is.</summary>
     public string Text { get; private set; }
 
+    /// <summary>Reads a code-behind file.</summary>
     /// <param name="bytes">The file's contents, in UTF-8.</param>
     /// <param name="className">The full name the XAML gives in x:Class.</param>
+    /// <returns>The code that was read.</returns>
     /// <exception cref="InvalidDataException">The file can't safely be added to.</exception>
     public static CodeBehind FromBytes(byte[] bytes, string className)
     {
@@ -49,6 +55,8 @@ public sealed class CodeBehind
     }
 
     /// <summary>The syntax errors in a C# text, with their lines and columns from 1.</summary>
+    /// <param name="text">The C# text.</param>
+    /// <returns>The errors, with their lines and columns from 1.</returns>
     public static IReadOnlyList<(int Line, int Column, string Message)> SyntaxErrors(string text) =>
         CSharpSyntaxTree.ParseText(text).GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error)
@@ -59,14 +67,19 @@ public sealed class CodeBehind
                 d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)))
             .ToList();
 
+    /// <summary>The file's bytes, in UTF-8.</summary>
+    /// <returns>The bytes to save.</returns>
     public byte[] ToBytes() =>
         [.. _hasPreamble ? Encoding.UTF8.Preamble : [], .. new UTF8Encoding(false).GetBytes(Text)];
 
     /// <summary>Whether the class has a member of this name.</summary>
+    /// <param name="name">The member's name.</param>
+    /// <returns>True if there is such a member; otherwise, false.</returns>
     public bool Has(string name) => Class().Members.Any(m => NameOf(m) == name);
 
     /// <summary>The methods that could handle an event.</summary>
     /// <param name="argsTypes">The event's argument type and the types that one is derived from.</param>
+    /// <returns>The names of the methods.</returns>
     public IReadOnlyList<string> HandlersFor(IReadOnlyCollection<string> argsTypes) =>
         Class().Members.OfType<MethodDeclarationSyntax>()
             .Where(m => m.ReturnType.ToString() == "void" && m.ParameterList.Parameters is [var sender, var args]
@@ -78,6 +91,8 @@ public sealed class CodeBehind
             .ToList();
 
     /// <summary>The line a method starts on, from 1.</summary>
+    /// <param name="name">The method's name.</param>
+    /// <returns>The line, or null if there is no such method.</returns>
     public int? LineOf(string name) =>
         Class().Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.ValueText == name)
             is { } method
@@ -85,6 +100,8 @@ public sealed class CodeBehind
             : null;
 
     /// <summary>Where a method is in <see cref="Text"/>.</summary>
+    /// <param name="name">The method's name.</param>
+    /// <returns>The start and end of the method, or null if there is no such method.</returns>
     public (int Start, int End)? SpanOf(string name) =>
         Class().Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.ValueText == name)
             is { } method
@@ -92,6 +109,7 @@ public sealed class CodeBehind
             : null;
 
     /// <summary>Writes an empty handler at the end of the class.</summary>
+    /// <param name="handler">The handler to write.</param>
     public void Add(Handler handler)
     {
         if (!SyntaxFacts.IsValidIdentifier(handler.Name)

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using static Styria.App.NativeMethods;
 
 namespace Styria.App;
 
@@ -10,17 +11,22 @@ namespace Styria.App;
 internal static class Centering
 {
     /// <summary>Centers the dialog that a window is about to open.</summary>
+    /// <param name="owner">The handle of the window that opens the dialog.</param>
+    /// <param name="stop">Stops the wait.</param>
     public static Task DialogAsync(IntPtr owner, CancellationToken stop) =>
         WatchAsync(owner, window => GetWindow(window, OwnerOfWindow) == owner, stop);
 
     /// <summary>Centers the first window of a program that was just started, or of one it starts.</summary>
+    /// <param name="owner">The handle of the window that started the program.</param>
+    /// <param name="started">The program that was started.</param>
+    /// <param name="stop">Stops the wait.</param>
     public static Task AppAsync(IntPtr owner, Process started, CancellationToken stop)
     {
         var id = started.Id;
         return WatchAsync(owner, window =>
         {
-            GetWindowThreadProcessId(window, out var its);
-            return GetWindow(window, OwnerOfWindow) == IntPtr.Zero && IsFrom((int)its, id);
+            return GetWindowThreadProcessId(window, out var its) != 0
+                && GetWindow(window, OwnerOfWindow) == IntPtr.Zero && IsFrom(checked((int)its), id);
         }, stop);
     }
 
@@ -71,6 +77,9 @@ internal static class Centering
     }
 
     /// <summary>Whether a process is the given one or was started by it, however far down.</summary>
+    /// <param name="process">The id of the process.</param>
+    /// <param name="ancestor">The id of the process it may have been started by.</param>
+    /// <returns>True if the process is the ancestor or descends from it; otherwise, false.</returns>
     private static bool IsFrom(int process, int ancestor)
     {
         for (var depth = 0; depth < 6 && process > 0; depth++)
@@ -83,9 +92,9 @@ internal static class Centering
                 var about = new ProcessInformation();
                 if (NtQueryInformationProcess(one.Handle, 0, ref about, Marshal.SizeOf<ProcessInformation>(), out _) != 0)
                     return false;
-                process = (int)about.ParentId;
+                process = checked((int)about.ParentId);
             }
-            catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or OverflowException)
             {
                 return false;
             }
@@ -93,64 +102,4 @@ internal static class Centering
 
         return false;
     }
-
-    private const uint OwnerOfWindow = 4;
-    private const uint NearestMonitor = 2;
-    private const uint KeepSize = 0x0001;
-    private const uint KeepOrder = 0x0004;
-    private const uint KeepActive = 0x0010;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Rect
-    {
-        public int Left, Top, Right, Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MonitorInfo
-    {
-        public int Size;
-        public Rect Monitor;
-        public Rect Work;
-        public uint Flags;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct ProcessInformation
-    {
-        public IntPtr ExitStatus, PebAddress, Affinity, Priority, Id, ParentId;
-    }
-
-    private delegate bool Each(IntPtr window, IntPtr state);
-
-    [DllImport("user32.dll")]
-    private static extern bool EnumWindows(Each each, IntPtr state);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindowVisible(IntPtr window);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsZoomed(IntPtr window);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetWindow(IntPtr window, uint which);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
-
-    [DllImport("user32.dll")]
-    private static extern bool GetWindowRect(IntPtr window, out Rect rect);
-
-    [DllImport("user32.dll")]
-    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromWindow(IntPtr window, uint otherwise);
-
-    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
-    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
-
-    [DllImport("ntdll.dll")]
-    private static extern int NtQueryInformationProcess(
-        IntPtr process, int what, ref ProcessInformation info, int size, out int written);
 }

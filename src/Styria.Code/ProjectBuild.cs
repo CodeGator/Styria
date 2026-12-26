@@ -1,13 +1,23 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Styria.Code;
 
 /// <summary>An error the build reported. <paramref name="File"/> is null if it names no place.</summary>
+/// <param name="Line">The line, from 1.</param>
+/// <param name="Column">The column, from 1.</param>
+/// <param name="Message">What is wrong.</param>
+/// <param name="File">The path of the file, or null.</param>
 public sealed record BuildError(string? File, int Line, int Column, string Message);
 
 /// <summary>Builds a project as the user would, and reads what it says is wrong.</summary>
 public static partial class ProjectBuild
 {
+    /// <summary>Builds a project.</summary>
+    /// <param name="projectFile">The path of the project file.</param>
+    /// <param name="runner">Runs dotnet, or null to run the real one.</param>
+    /// <param name="limit">How long to wait for the build, or null for the usual time.</param>
+    /// <param name="cancel">Cancels the build.</param>
     /// <returns>No errors if the build succeeded.</returns>
     public static async Task<IReadOnlyList<BuildError>> RunAsync(string projectFile, IDotnetRunner? runner = null,
         TimeSpan? limit = null, CancellationToken cancel = default)
@@ -29,6 +39,8 @@ public static partial class ProjectBuild
     }
 
     /// <summary>The errors in a build's output, each once.</summary>
+    /// <param name="output">What the build wrote.</param>
+    /// <returns>The errors.</returns>
     public static IReadOnlyList<BuildError> Parse(string output)
     {
         var errors = new List<BuildError>();
@@ -37,8 +49,8 @@ public static partial class ProjectBuild
             var text = line.TrimEnd();
             if (Placed().Match(text) is { Success: true } at)
             {
-                errors.Add(new BuildError(at.Groups["file"].Value, int.Parse(at.Groups["line"].Value),
-                    int.Parse(at.Groups["column"].Value), at.Groups["message"].Value));
+                errors.Add(new BuildError(at.Groups["file"].Value, int.Parse(at.Groups["line"].Value, CultureInfo.InvariantCulture),
+                    int.Parse(at.Groups["column"].Value, CultureInfo.InvariantCulture), at.Groups["message"].Value));
             }
             else if (Unplaced().Match(text) is { Success: true } general)
             {

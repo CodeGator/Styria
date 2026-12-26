@@ -6,7 +6,11 @@ public class DiskFileTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("styria-disk").FullName;
 
-    public void Dispose() => Directory.Delete(_folder, true);
+    public void Dispose()
+    {
+        Directory.Delete(_folder, true);
+        GC.SuppressFinalize(this);
+    }
 
     private string Make(byte[] bytes)
     {

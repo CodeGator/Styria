@@ -16,6 +16,8 @@ public static class CrashLog
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "logs", "styria.log");
 
     /// <summary>Adds an entry. Failing to write it is not a reason to fail again, so it never throws.</summary>
+    /// <param name="error">The exception that was thrown, or null if there was none.</param>
+    /// <param name="what">What was being done.</param>
     public static void Write(Exception? error, string what)
     {
         try

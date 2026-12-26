@@ -10,6 +10,9 @@ public static class DiskFile
     /// new array. Looking at an unchanged file allocates nothing that lasts, where reading it all
     /// would put a file of any size in the large object heap each time the window is come back to.
     /// </summary>
+    /// <param name="path">The path of the file.</param>
+    /// <param name="known">The bytes the file was last known to hold.</param>
+    /// <returns>The bytes that were read.</returns>
     /// <exception cref="IOException">The file could not be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The file could not be read.</exception>
     public static byte[] Read(string path, byte[] known)

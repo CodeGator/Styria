@@ -30,6 +30,7 @@ public sealed class PropertyGridView : DockPanel
     private object? _key;
     private double _nameWidth = 150;
 
+    /// <summary>Makes the grid.</summary>
     public PropertyGridView()
     {
         // A grid wants more lines on screen than the theme's usual sizes give.
@@ -342,6 +343,7 @@ public sealed class PropertyGridView : DockPanel
     }
 
     /// <summary>For anything the lines leave out, such as an event handler.</summary>
+    /// <returns>The panel.</returns>
     private StackPanel Others()
     {
         var name = new TextBox { PlaceholderText = "Any other property" };
@@ -358,5 +360,6 @@ public sealed class PropertyGridView : DockPanel
     }
 
     /// <summary>A change rebuilds the lines, so let the control that asked finish first.</summary>
+    /// <param name="action">What to do.</param>
     private static void Later(Action action) => Dispatcher.UIThread.Post(action);
 }

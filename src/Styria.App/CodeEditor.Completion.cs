@@ -22,8 +22,10 @@ public sealed partial class CodeEditor
     public Task Completing { get; private set; } = Task.CompletedTask;
 
     /// <summary>Starts a look for suggestions; <see cref="Completing"/> ends when this and any look begun before it have.</summary>
+    /// <param name="trigger">The character just typed, or null if suggestions were asked for.</param>
     private void Begin(char? trigger = null) => Completing = Task.WhenAll(Completing, Complete(trigger));
 
+    /// <summary>Has suggestions come from a source, as the user types.</summary>
     /// <param name="suggest">Given the text, the caret and the character just typed, if any.</param>
     /// <param name="after">What, besides a letter, brings suggestions up when typed.</param>
     public void SuggestWith(Func<string, int, char?, Task<Suggestions?>> suggest, string after)
@@ -51,11 +53,15 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Types at the caret, as the keyboard would.</summary>
+    /// <param name="text">The text to type.</param>
     public void Enter(string text) => _editor.TextArea.PerformTextInput(text);
 
+    /// <summary>Puts the caret just after some text.</summary>
+    /// <param name="after">The text to go after.</param>
     public void MoveTo(string after) => _editor.CaretOffset = Text.IndexOf(after, StringComparison.Ordinal) + after.Length;
 
     /// <summary>Takes a suggestion from the list.</summary>
+    /// <param name="text">The suggestion to take.</param>
     public void Choose(string text)
     {
         if (_completion is null)
@@ -64,6 +70,8 @@ public sealed partial class CodeEditor
         _completion.CompletionList.RequestInsertion(EventArgs.Empty);
     }
 
+    /// <summary>Looks for suggestions at the caret, and offers them if there are any.</summary>
+    /// <param name="trigger">The character just typed, or null if suggestions were asked for.</param>
     public async Task Complete(char? trigger = null)
     {
         if (_suggest is null)

@@ -10,10 +10,15 @@ namespace Styria.Preview;
 /// <summary>What kind of editor suits a property.</summary>
 public enum PropertyEditor
 {
+    /// <summary>Any text.</summary>
     Text,
+    /// <summary>A choice of true or false.</summary>
     TrueFalse,
+    /// <summary>A choice from a list.</summary>
     Choice,
+    /// <summary>A color.</summary>
     Color,
+    /// <summary>A list of row or column definitions.</summary>
     Definitions,
 }
 
@@ -51,6 +56,9 @@ public sealed partial class XamlPreview
     ];
 
     /// <summary>Every property that can be set on an element, in the order to list them.</summary>
+    /// <param name="document">The document.</param>
+    /// <param name="elementId">The id of the element.</param>
+    /// <returns>The properties.</returns>
     public IReadOnlyList<PropertyInfoItem> PropertiesOf(XamlDocument document, int elementId)
     {
         var element = document.Elements[elementId];
@@ -76,6 +84,11 @@ public sealed partial class XamlPreview
     }
 
     /// <summary>What a type has to set, with what a panel around it adds.</summary>
+    /// <param name="type">The type.</param>
+    /// <param name="parentType">The type of the panel around it, or null.</param>
+    /// <param name="parentName">The name of the panel around it, or null.</param>
+    /// <param name="control">The control drawn for it, or null.</param>
+    /// <returns>The properties, by name.</returns>
     private static Dictionary<string, PropertyInfoItem> Settable(
         Type type, Type? parentType, string? parentName, Control? control)
     {
@@ -161,6 +174,9 @@ public sealed partial class XamlPreview
         : "Other";
 
     /// <summary>The editor for a type, or null if it can't be written as one attribute.</summary>
+    /// <param name="type">The type of the property.</param>
+    /// <param name="name">The name of the property.</param>
+    /// <returns>The editor, or null.</returns>
     private static PropertyEditor? EditorFor(Type type, string name)
     {
         var bare = Nullable.GetUnderlyingType(type) ?? type;

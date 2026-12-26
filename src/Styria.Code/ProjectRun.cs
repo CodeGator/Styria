@@ -7,6 +7,10 @@ namespace Styria.Code;
 public static class ProjectRun
 {
     /// <summary>Whether a project builds a program rather than a library.</summary>
+    /// <param name="projectFile">The path of the project file.</param>
+    /// <param name="runner">Runs dotnet, or null to run the real one.</param>
+    /// <param name="cancel">Cancels the question.</param>
+    /// <returns>True if the project builds a program; otherwise, false.</returns>
     public static async Task<bool> CanRunAsync(string projectFile, IDotnetRunner? runner = null,
         CancellationToken cancel = default)
     {
@@ -16,7 +20,10 @@ public static class ProjectRun
         return result.Succeeded && result.Output.Trim() is "Exe" or "WinExe";
     }
 
+    /// <summary>Runs a project's app.</summary>
     /// <param name="wrote">Told each line the app writes, from a background thread.</param>
+    /// <param name="projectFile">The path of the project file.</param>
+    /// <returns>The running process.</returns>
     public static Process Start(string projectFile, Action<string> wrote)
     {
         var process = new Process

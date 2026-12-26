@@ -5,8 +5,11 @@ namespace Styria.Preview;
 /// <summary>Where on a row of the tree a drop goes.</summary>
 public enum TreeZone
 {
+    /// <summary>Before the row, as its sibling.</summary>
     Before,
+    /// <summary>Inside the row's element.</summary>
     Into,
+    /// <summary>After the row, as its sibling.</summary>
     After,
 }
 
@@ -21,6 +24,7 @@ public sealed partial class XamlPreview
     /// <param name="over">The element of the row.</param>
     /// <param name="down">How far down the row the pointer is, from 0 to 1.</param>
     /// <param name="dragged">The element being moved, if it is one of the document's.</param>
+    /// <returns>The containing element, the place among its children and the part of the row, or null if nowhere.</returns>
     public static (int ParentId, int Index, TreeZone Zone)? TreeDrop(
         XamlDocument document, int over, double down, int? dragged = null)
     {

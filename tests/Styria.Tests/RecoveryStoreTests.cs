@@ -16,7 +16,11 @@ public class RecoveryStoreTests : IDisposable
         _store = new RecoveryStore(Path.Combine(_folder, "recovery"));
     }
 
-    public void Dispose() => Directory.Delete(_folder, true);
+    public void Dispose()
+    {
+        Directory.Delete(_folder, true);
+        GC.SuppressFinalize(this);
+    }
 
     private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
 
