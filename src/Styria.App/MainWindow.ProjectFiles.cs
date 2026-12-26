@@ -6,24 +6,25 @@ using Avalonia.VisualTree;
 
 namespace Styria.App;
 
-/// <summary>The Project panel: the forms of the open file's project, to go from one to another.</summary>
+/// <summary>This class fills the Project panel with the forms of the open file's project.</summary>
 public sealed partial class MainWindow
 {
     private const int MostForms = 500;
 
     private readonly TreeView _files = new();
 
-    /// <summary>What the panel lists, so that it is only made again when that changes.</summary>
+    /// <summary>This field holds what the panel lists, so the list is only rebuilt when it changes.</summary>
     private string _listed = "";
 
     private string? _listedRoot;
 
-    /// <summary>The forms the Project panel lists, from the project's folder.</summary>
+    /// <summary>This property lists the forms in the Project panel, from the project's folder.</summary>
     public IReadOnlyList<string> ProjectForms =>
         _listed.Split('|').Skip(1).Select(f => f.Replace('\\', '/')).ToList();
 
-    /// <summary>Goes to another of the project's forms, asking first about unsaved changes.</summary>
+    /// <summary>This method opens another form of the project.</summary>
     /// <param name="path">The path of the form.</param>
+    /// <remarks>It asks first about unsaved changes.</remarks>
     public async Task OpenFromProject(string path)
     {
         if (!string.Equals(Path.GetFullPath(path), _path, StringComparison.OrdinalIgnoreCase) && await MayDiscard())
@@ -50,9 +51,8 @@ public sealed partial class MainWindow
         };
     }
 
-    /// <summary>
-    /// The XAML files of the project the open file belongs to, or without one, those beside it.
-    /// </summary>
+    /// <summary>This method fills the Project panel with the XAML files of the open file's project.</summary>
+    /// <remarks>Without a project, it lists the files beside the open file.</remarks>
     private void ShowProjectFiles()
     {
         string? root = null;

@@ -6,11 +6,11 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>
-/// The welcome tour as it is drawn over the window: everything is dimmed except for one part,
-/// and a card beside it says what that part is for. A part that is not on screen, such as a panel
-/// the user has closed, gets its card in the middle without a highlight.
-/// </summary>
+/// <summary>This class draws the welcome tour over the window.</summary>
+/// <remarks>
+/// Everything is dimmed except for one part, and a card beside it says what that part is for. A part
+/// that is not on screen, such as a closed panel, gets its card in the middle without a highlight.
+/// </remarks>
 public sealed class TourOverlay : Panel
 {
     private const double CardWidth = 340;
@@ -30,16 +30,19 @@ public sealed class TourOverlay : Panel
     private readonly Veil _veil = new() { IsHitTestVisible = false };
     private Rect _cardAt;
 
-    /// <summary>Raised when the user asks to go back, go on or leave, by a button or a key.</summary>
+    /// <summary>This event is raised when the user asks to go back, go on, or leave.</summary>
+    /// <remarks>It is raised by a button or a key.</remarks>
     public event EventHandler<TourMove>? Asked;
 
-    /// <summary>Finds the control that a spot is, or null if it is not on screen.</summary>
+    /// <summary>This property finds the control that a spot is.</summary>
+    /// <remarks>It gives null if the control is not on screen.</remarks>
     public Func<TourSpot, Control?>? Where { get; set; }
 
-    /// <summary>Whether the highlighted part is on screen; false when the card is in the middle.</summary>
+    /// <summary>This property tells whether the highlighted part is on screen.</summary>
+    /// <remarks>It is false when the card is in the middle.</remarks>
     public bool IsHighlighting => _hole is not null;
 
-    /// <summary>Makes the overlay, which is hidden until a card is shown.</summary>
+    /// <summary>This constructor creates the overlay, which is hidden until a card is shown.</summary>
     public TourOverlay()
     {
         Background = Brushes.Transparent;
@@ -59,7 +62,7 @@ public sealed class TourOverlay : Panel
         LayoutUpdated += (_, _) => Follow();
     }
 
-    /// <summary>Shows a card, and takes the keyboard.</summary>
+    /// <summary>This method shows a card, and takes the keyboard.</summary>
     /// <param name="step">The card.</param>
     /// <param name="number">Its place in the tour, from 1.</param>
     /// <param name="count">The number of cards.</param>
@@ -81,14 +84,14 @@ public sealed class TourOverlay : Panel
         Focus();
     }
 
-    /// <summary>Hides the overlay.</summary>
+    /// <summary>This method hides the overlay.</summary>
     public void Dismiss()
     {
         IsVisible = false;
         _hole = null;
     }
 
-    /// <summary>Where the card goes and which of its points sits there, given what is highlighted.</summary>
+    /// <summary>This method works out where the card goes, given what is highlighted.</summary>
     /// <param name="screen">The whole overlay.</param>
     /// <param name="hole">What is highlighted, or null.</param>
     /// <param name="card">The size of the card.</param>
@@ -198,7 +201,7 @@ public sealed class TourOverlay : Panel
     private IBrush Resource(string key, IBrush otherwise) =>
         Application.Current?.TryGetResource(key, ActualThemeVariant, out var found) == true && found is IBrush brush ? brush : otherwise;
 
-    /// <summary>The dimming, with a clear place cut out of it for what is highlighted.</summary>
+    /// <summary>This class draws the dimming, with a clear place cut out for what is highlighted.</summary>
     private sealed class Veil : Control
     {
         private Rect? _hole;

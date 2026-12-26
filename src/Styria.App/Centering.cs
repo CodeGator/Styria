@@ -4,22 +4,24 @@ using static Styria.App.NativeMethods;
 
 namespace Styria.App;
 
-/// <summary>
-/// Moves a window the designer did not make itself, a system dialog or the user's app, over the
-/// middle of the designer. On Windows only; elsewhere windows open where the system puts them.
-/// </summary>
+/// <summary>This class moves other windows over the middle of the designer.</summary>
+/// <remarks>
+/// It centers system dialogs and the user's app, which the designer does not make itself. It works on
+/// Windows only; elsewhere windows open where the system puts them.
+/// </remarks>
 internal static class Centering
 {
-    /// <summary>Centers the dialog that a window is about to open.</summary>
+    /// <summary>This method centers a dialog that a window is about to open.</summary>
     /// <param name="owner">The handle of the window that opens the dialog.</param>
     /// <param name="stop">Stops the wait.</param>
     public static Task DialogAsync(IntPtr owner, CancellationToken stop) =>
         WatchAsync(owner, window => GetWindow(window, OwnerOfWindow) == owner, stop);
 
-    /// <summary>Centers the first window of a program that was just started, or of one it starts.</summary>
+    /// <summary>This method centers the first window of a program that was just started.</summary>
     /// <param name="owner">The handle of the window that started the program.</param>
     /// <param name="started">The program that was started.</param>
     /// <param name="stop">Stops the wait.</param>
+    /// <remarks>It also covers a window of a program that the first one starts.</remarks>
     public static Task AppAsync(IntPtr owner, Process started, CancellationToken stop)
     {
         var id = started.Id;
@@ -76,10 +78,11 @@ internal static class Centering
         SetWindowPos(window, IntPtr.Zero, x, y, 0, 0, KeepSize | KeepOrder | KeepActive);
     }
 
-    /// <summary>Whether a process is the given one or was started by it, however far down.</summary>
+    /// <summary>This method tells whether a process is another one, or was started by it.</summary>
     /// <param name="process">The id of the process.</param>
     /// <param name="ancestor">The id of the process it may have been started by.</param>
     /// <returns>True if the process is the ancestor or descends from it; otherwise, false.</returns>
+    /// <remarks>It follows the chain of parents, however far down.</remarks>
     private static bool IsFrom(int process, int ancestor)
     {
         for (var depth = 0; depth < 6 && process > 0; depth++)

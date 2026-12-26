@@ -5,7 +5,7 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>Running the user's own app, where its handlers do what they really do.</summary>
+/// <summary>This class runs the user's own app, where its handlers do what they really do.</summary>
 public sealed partial class MainWindow
 {
     private readonly Button _runButton = new() { IsEnabled = false };
@@ -14,21 +14,22 @@ public sealed partial class MainWindow
     private (string Project, DateTime Written)? _checked;
     private bool? _isProgram;
 
-    /// <summary>The look at whether the project is a program or a library.</summary>
+    /// <summary>This property is the check on whether the project is a program or a library.</summary>
     public Task Checking { get; private set; } = Task.CompletedTask;
 
     private static string AvaloniaVersion =>
         typeof(Avalonia.Application).Assembly.GetName().Version!.ToString(3);
 
-    /// <summary>What the status line says.</summary>
+    /// <summary>This property gets what the status line says.</summary>
     public string Status => _status.Text ?? "";
 
     private IntPtr WindowHandle => TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
 
-    /// <summary>The run that is under way or last done; it ends when the app does.</summary>
+    /// <summary>This property is the run that is under way or last done.</summary>
+    /// <remarks>It ends when the app does.</remarks>
     public Task Running { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Stops the app that is running, if there is one.</summary>
+    /// <summary>This method stops the app that is running, if there is one.</summary>
     public void StopApp()
     {
         try
@@ -73,7 +74,7 @@ public sealed partial class MainWindow
             : $"Open only {form[(form.LastIndexOf('.') + 1)..]}, without the data your app's startup gives it.");
     }
 
-    /// <summary>A button that can't be pressed still says why.</summary>
+    /// <summary>This method gives a button a tip, so a disabled button still says why.</summary>
     /// <param name="button">The button.</param>
     /// <param name="tip">What to say.</param>
     private static void Explain(Button button, string tip)
@@ -107,7 +108,7 @@ public sealed partial class MainWindow
             Running = RunAsync(formOnly);
     }
 
-    /// <summary>Builds the project and runs its app, or only the form being edited.</summary>
+    /// <summary>This method builds the project, then runs its app or just the form.</summary>
     /// <param name="formOnly">Open just the form being edited, not the app it is part of.</param>
     private async Task RunAsync(bool formOnly)
     {

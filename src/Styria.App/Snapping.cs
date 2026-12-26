@@ -2,23 +2,24 @@ using Avalonia;
 
 namespace Styria.App;
 
-/// <summary>A guide to draw: upright at an x, or else level at a y, between two ends.</summary>
+/// <summary>This record describes a guide to draw between two ends.</summary>
 /// <param name="Upright">True for a guide at an x; false for one at a y.</param>
 /// <param name="At">The x or y of the guide.</param>
 /// <param name="From">Where it starts.</param>
 /// <param name="To">Where it ends.</param>
+/// <remarks>It is upright at an x, or else level at a y.</remarks>
 public sealed record Guide(bool Upright, double At, double From, double To);
 
-/// <summary>What a box being moved or resized lines up with when it comes close.</summary>
+/// <summary>This class finds what a box being moved or resized lines up with, when it comes close.</summary>
 public static class Snapping
 {
-    /// <summary>How near an edge has to come to be taken the rest of the way.</summary>
+    /// <summary>This constant is how near an edge has to come to be taken the rest of the way.</summary>
     public const double Reach = 5;
 
-    /// <summary>The space left between a control and what is next to it or around it.</summary>
+    /// <summary>This constant is the space left between a control and what is next to it or around it.</summary>
     public const double Gap = 8;
 
-    /// <summary>Moves a box to line up with the controls near it.</summary>
+    /// <summary>This method moves a box to line up with the controls near it.</summary>
     /// <param name="box">Where the box is before snapping.</param>
     /// <param name="across">
     /// Which parts may move sideways: -1 the left edge, 1 the right, null all of it, 0 none.

@@ -6,7 +6,8 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>File > Preferences: what the user may choose about how the designer looks and works.</summary>
+/// <summary>This class is the window that File > Preferences opens.</summary>
+/// <remarks>The user chooses here how the designer looks and works.</remarks>
 public sealed class PreferencesWindow : Window
 {
     private static readonly (AppTheme Theme, string Name)[] Themes =
@@ -18,12 +19,13 @@ public sealed class PreferencesWindow : Window
     private readonly CheckBox _tour = new() { Content = "Show the welcome tour when Styria starts" };
     private readonly TextBlock _problem = new() { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
 
-    /// <summary>Whether the user asked to see the welcome tour now; the window has closed, and the caller starts it.</summary>
+    /// <summary>This property tells whether the user asked to see the welcome tour now.</summary>
+    /// <remarks>The window has closed by then, and the caller starts the tour.</remarks>
     public bool TourRequested { get; private set; }
 
     private AppTheme Chosen => _theme.SelectedIndex >= 0 ? Themes[_theme.SelectedIndex].Theme : _was;
 
-    /// <summary>Makes the window.</summary>
+    /// <summary>This constructor creates the window.</summary>
     /// <param name="preferences">The preferences to show and change, or null for the user's own.</param>
     public PreferencesWindow(Preferences? preferences = null)
     {

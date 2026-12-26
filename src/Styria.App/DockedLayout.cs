@@ -7,13 +7,13 @@ using Dock.Model.Mvvm.Controls;
 
 namespace Styria.App;
 
-/// <summary>A panel that can be moved about, closed and brought back.</summary>
+/// <summary>This class is a panel that can be moved about, closed, and brought back.</summary>
 public sealed class ToolPanel : Tool
 {
-    /// <summary>What the panel shows.</summary>
+    /// <summary>This property gets what the panel shows.</summary>
     public Control View { get; }
 
-    /// <summary>Makes a panel.</summary>
+    /// <summary>This constructor creates a panel.</summary>
     /// <param name="name">The panel's name, which is also its title.</param>
     /// <param name="view">What the panel shows.</param>
     public ToolPanel(string name, Control view)
@@ -24,13 +24,14 @@ public sealed class ToolPanel : Tool
     }
 }
 
-/// <summary>The views in the middle, which stay where they are.</summary>
+/// <summary>This class is the panel in the middle that holds the open views.</summary>
+/// <remarks>It cannot be closed, moved or floated.</remarks>
 public sealed class CentrePanel : Tool
 {
-    /// <summary>What the panel shows.</summary>
+    /// <summary>This property gets what the panel shows.</summary>
     public Control View { get; }
 
-    /// <summary>Makes the panel.</summary>
+    /// <summary>This constructor creates the middle panel.</summary>
     /// <param name="view">What it shows.</param>
     public CentrePanel(Control view)
     {
@@ -40,18 +41,19 @@ public sealed class CentrePanel : Tool
     }
 }
 
-/// <summary>Part of an arrangement, as it is kept: a row or column, a stack of tabs, or the middle.</summary>
+/// <summary>This record describes part of an arrangement of panels, as it is kept.</summary>
 /// <param name="Kind">What the part is: a row, column, stack of tabs or panel.</param>
 /// <param name="Proportion">The share of the space it takes.</param>
 /// <param name="Vertical">Whether it is laid out top to bottom.</param>
 /// <param name="Panels">The panels in a stack of tabs.</param>
 /// <param name="Active">The panel at the front of a stack of tabs.</param>
 /// <param name="Children">The parts inside a row or column.</param>
+/// <remarks>It is a row or column, a stack of tabs, or the middle.</remarks>
 public sealed record SavedDock(
     string Kind, double Proportion = 0, bool Vertical = false,
     string[]? Panels = null, string? Active = null, SavedDock[]? Children = null);
 
-/// <summary>A window of panels that has been taken out of the main one, as it is kept.</summary>
+/// <summary>This record describes a window of panels taken out of the main one, as it is kept.</summary>
 /// <param name="X">The window's left edge.</param>
 /// <param name="Y">The window's top edge.</param>
 /// <param name="Width">The window's width.</param>
@@ -59,21 +61,21 @@ public sealed record SavedDock(
 /// <param name="Content">The panels in it.</param>
 public sealed record SavedWindow(double X, double Y, double Width, double Height, SavedDock Content);
 
-/// <summary>The arrangement of the panels, as it is kept.</summary>
+/// <summary>This record describes the arrangement of the panels, as it is kept.</summary>
 /// <param name="Main">The arrangement in the main window.</param>
 /// <param name="Hidden">The names of the panels that are closed.</param>
 /// <param name="Windows">The windows taken out of the main one.</param>
 public sealed record SavedLayout(SavedDock Main, string[] Hidden, SavedWindow[] Windows);
 
-/// <summary>Where the panels are: the arrangement itself, and putting it away and back.</summary>
+/// <summary>This class builds, captures, and keeps the arrangement of the panels.</summary>
 public sealed class Panels(Factory factory, IReadOnlyList<ToolPanel> panels, CentrePanel centre)
 {
     private const int MaxSavedBytes = 64 * 1024;
 
-    /// <summary>Every panel.</summary>
+    /// <summary>This property lists every panel.</summary>
     public IReadOnlyList<ToolPanel> All => panels;
 
-    /// <summary>The arrangement the panels start in.</summary>
+    /// <summary>This property is the arrangement the panels start in.</summary>
     public static SavedLayout Default { get; } = new(
         new SavedDock("split", Vertical: true, Children:
         [
@@ -91,7 +93,7 @@ public sealed class Panels(Factory factory, IReadOnlyList<ToolPanel> panels, Cen
             new SavedDock("tabs", 0.2, Panels: ["Problems"]),
         ]), [], []);
 
-    /// <summary>Makes the arrangement of panels that was kept.</summary>
+    /// <summary>This method makes the arrangement of panels from a kept one.</summary>
     /// <param name="saved">The arrangement to make.</param>
     /// <returns>The root of the panels.</returns>
     public IRootDock Build(SavedLayout saved)
@@ -128,7 +130,7 @@ public sealed class Panels(Factory factory, IReadOnlyList<ToolPanel> panels, Cen
         return root;
     }
 
-    /// <summary>Takes the arrangement the panels are in now.</summary>
+    /// <summary>This method takes the arrangement the panels are in now.</summary>
     /// <param name="root">The root of the panels.</param>
     /// <returns>The arrangement.</returns>
     public static SavedLayout Capture(IRootDock root)
@@ -143,9 +145,10 @@ public sealed class Panels(Factory factory, IReadOnlyList<ToolPanel> panels, Cen
         return new SavedLayout(main, hidden, windows);
     }
 
-    /// <summary>Whether a kept arrangement makes sense: the middle once, and no panel twice.</summary>
+    /// <summary>This method tells whether a kept arrangement is usable.</summary>
     /// <param name="saved">The arrangement to check.</param>
     /// <returns>True if the arrangement makes sense; otherwise, false.</returns>
+    /// <remarks>It must have the middle once, and no panel twice.</remarks>
     public bool Fits(SavedLayout saved)
     {
         var names = new List<string>();
@@ -176,7 +179,7 @@ public sealed class Panels(Factory factory, IReadOnlyList<ToolPanel> panels, Cen
         return middles == 1 && names.Count == names.Distinct().Count() && names.ToHashSet().SetEquals(panels.Select(p => p.Id));
     }
 
-    /// <summary>Reads the arrangement kept in a file.</summary>
+    /// <summary>This method reads the arrangement kept in a file.</summary>
     /// <param name="path">The path of the file, or null if there is none.</param>
     /// <returns>The arrangement kept in a file, or the usual one if there is none that fits.</returns>
     public SavedLayout Read(string? path)
@@ -199,7 +202,7 @@ public sealed class Panels(Factory factory, IReadOnlyList<ToolPanel> panels, Cen
         return Default;
     }
 
-    /// <summary>Keeps an arrangement of the panels in a file.</summary>
+    /// <summary>This method keeps an arrangement of the panels in a file.</summary>
     /// <param name="path">The path of the file.</param>
     /// <param name="root">The root of the panels.</param>
     public static void Write(string path, IRootDock root)

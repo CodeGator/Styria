@@ -2,22 +2,23 @@ using System.Text.Json;
 
 namespace Styria.App;
 
-/// <summary>
-/// The project folders the user has said may be built and have their code run. Drawing a form
-/// loads its project's code and building runs its MSBuild targets, so a folder nobody has
-/// vouched for is only ever read as text.
-/// </summary>
+/// <summary>This class remembers the project folders the user has said may be built and run.</summary>
+/// <remarks>
+/// Drawing a form loads its project's code and building runs its MSBuild targets, so a folder nobody
+/// has vouched for is only ever read as text.
+/// </remarks>
 public class TrustStore
 {
     private const long MaxFileBytes = 1 << 20;
     private readonly string? _file;
     private readonly HashSet<string> _folders = new(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The user's own list; tests put one of theirs here.</summary>
+    /// <summary>This property gets the user's own list of trusted folders.</summary>
+    /// <remarks>Tests put one of theirs here.</remarks>
     public static TrustStore Default { get; set; } = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "trusted.json"));
 
-    /// <summary>Opens a list of trusted folders.</summary>
+    /// <summary>This constructor opens a list of trusted folders.</summary>
     /// <param name="file">Where the folders are kept between runs, or null to keep them for this run only.</param>
     public TrustStore(string? file)
     {
@@ -38,15 +39,16 @@ public class TrustStore
         }
     }
 
-    /// <summary>Whether a folder is trusted.</summary>
+    /// <summary>This method tells whether a folder is trusted.</summary>
     /// <param name="folder">The path of the folder.</param>
     /// <returns>True if the folder is trusted; otherwise, false.</returns>
     public virtual bool IsTrusted(string folder) => _folders.Contains(Normal(folder));
 
-    /// <summary>Trusts a folder from now on. It stays trusted for this run even if the list can't be written.</summary>
+    /// <summary>This method trusts a folder from now on.</summary>
     /// <param name="folder">The path of the folder.</param>
     /// <exception cref="IOException">The list could not be written.</exception>
     /// <exception cref="UnauthorizedAccessException">The list could not be written.</exception>
+    /// <remarks>It stays trusted for this run even if the list can't be written.</remarks>
     public void Trust(string folder)
     {
         if (!_folders.Add(Normal(folder)) || _file is null)

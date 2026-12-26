@@ -3,10 +3,10 @@ using System.Text;
 
 namespace Styria.Code;
 
-/// <summary>The user's app, started from its last build.</summary>
+/// <summary>This class starts the user's app from its last build.</summary>
 public static class ProjectRun
 {
-    /// <summary>Whether a project builds a program rather than a library.</summary>
+    /// <summary>This method tells whether a project builds a program rather than a library.</summary>
     /// <param name="projectFile">The path of the project file.</param>
     /// <param name="runner">Runs dotnet, or null to run the real one.</param>
     /// <param name="cancel">Cancels the question.</param>
@@ -20,7 +20,7 @@ public static class ProjectRun
         return result.Succeeded && result.Output.Trim() is "Exe" or "WinExe";
     }
 
-    /// <summary>Runs a project's app.</summary>
+    /// <summary>This method runs a project's app.</summary>
     /// <param name="wrote">Told each line the app writes, from a background thread.</param>
     /// <param name="projectFile">The path of the project file.</param>
     /// <returns>The running process.</returns>

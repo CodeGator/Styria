@@ -1,23 +1,25 @@
 namespace Styria.PropertyGrid;
 
-/// <summary>What kind of editor suits a property.</summary>
+/// <summary>This enum is the kind of editor that suits a property.</summary>
 public enum GridEditor
 {
-    /// <summary>Any text.</summary>
+    /// <summary>This value is for any text.</summary>
     Text,
-    /// <summary>A choice of true or false.</summary>
+    /// <summary>This value is for a choice of true or false.</summary>
     TrueFalse,
-    /// <summary>A choice from a list.</summary>
+    /// <summary>This value is for a choice from a list.</summary>
     Choice,
-    /// <summary>A color.</summary>
+    /// <summary>This value is for a color.</summary>
     Color,
-    /// <summary>A comma-separated list of rows or columns, with buttons to add and remove.</summary>
+    /// <summary>This value is for a list of rows or columns, with buttons to add and remove.</summary>
+    /// <remarks>The list is comma-separated.</remarks>
     Definitions,
-    /// <summary>A handler's name, with the existing ones to pick from. Double-click activates.</summary>
+    /// <summary>This value is for a handler's name, with the existing ones to pick from.</summary>
+    /// <remarks>Double-click activates it.</remarks>
     Handler,
 }
 
-/// <summary>One line of a property grid. Values are text, as a file would have them.</summary>
+/// <summary>This record is one line of a property grid.</summary>
 /// <param name="Name">The property's name.</param>
 /// <param name="Category">The heading it goes under.</param>
 /// <param name="Editor">How to edit it.</param>
@@ -26,6 +28,7 @@ public enum GridEditor
 /// <param name="Current">The value in effect, shown faintly when nothing is set.</param>
 /// <param name="TypeName">The type's name, for the description.</param>
 /// <param name="Description">What the property is for.</param>
+/// <remarks>Values are text, as a file would have them.</remarks>
 public sealed record GridProperty(
     string Name,
     string Category,

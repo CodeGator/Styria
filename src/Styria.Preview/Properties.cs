@@ -7,22 +7,22 @@ using Avalonia.Media;
 
 namespace Styria.Preview;
 
-/// <summary>What kind of editor suits a property.</summary>
+/// <summary>This enum is the kind of editor that suits a property.</summary>
 public enum PropertyEditor
 {
-    /// <summary>Any text.</summary>
+    /// <summary>This value is for any text.</summary>
     Text,
-    /// <summary>A choice of true or false.</summary>
+    /// <summary>This value is for a choice of true or false.</summary>
     TrueFalse,
-    /// <summary>A choice from a list.</summary>
+    /// <summary>This value is for a choice from a list.</summary>
     Choice,
-    /// <summary>A color.</summary>
+    /// <summary>This value is for a color.</summary>
     Color,
-    /// <summary>A list of row or column definitions.</summary>
+    /// <summary>This value is for a list of row or column definitions.</summary>
     Definitions,
 }
 
-/// <summary>A property that can be written on an element.</summary>
+/// <summary>This record is a property that can be written on an element.</summary>
 /// <param name="Name">The attribute's name, such as Width or Grid.Row.</param>
 /// <param name="Group">The heading it is listed under.</param>
 /// <param name="Editor">How to edit it.</param>
@@ -55,10 +55,11 @@ public sealed partial class XamlPreview
         "FontStyle", "FontWeight", "Opacity", "TextAlignment", "TextWrapping", "ToolTip.Tip",
     ];
 
-    /// <summary>Every property that can be set on an element, in the order to list them.</summary>
+    /// <summary>This method lists every property that can be set on an element.</summary>
     /// <param name="document">The document.</param>
     /// <param name="elementId">The id of the element.</param>
     /// <returns>The properties.</returns>
+    /// <remarks>They are in the order to show them.</remarks>
     public IReadOnlyList<PropertyInfoItem> PropertiesOf(XamlDocument document, int elementId)
     {
         var element = document.Elements[elementId];
@@ -83,7 +84,7 @@ public sealed partial class XamlPreview
             .ToList();
     }
 
-    /// <summary>What a type has to set, with what a panel around it adds.</summary>
+    /// <summary>This method lists what a type has to set, with what a panel around it adds.</summary>
     /// <param name="type">The type.</param>
     /// <param name="parentType">The type of the panel around it, or null.</param>
     /// <param name="parentName">The name of the panel around it, or null.</param>
@@ -173,10 +174,11 @@ public sealed partial class XamlPreview
         : Appearance.Contains(name) ? "Appearance"
         : "Other";
 
-    /// <summary>The editor for a type, or null if it can't be written as one attribute.</summary>
+    /// <summary>This method finds the editor for a type.</summary>
     /// <param name="type">The type of the property.</param>
     /// <param name="name">The name of the property.</param>
     /// <returns>The editor, or null.</returns>
+    /// <remarks>It gives null if the type can't be written as one attribute.</remarks>
     private static PropertyEditor? EditorFor(Type type, string name)
     {
         var bare = Nullable.GetUnderlyingType(type) ?? type;

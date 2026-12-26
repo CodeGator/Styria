@@ -2,29 +2,29 @@ using Styria.Model;
 
 namespace Styria.Preview;
 
-/// <summary>Where on a row of the tree a drop goes.</summary>
+/// <summary>This enum is where on a row of the tree a drop goes.</summary>
 public enum TreeZone
 {
-    /// <summary>Before the row, as its sibling.</summary>
+    /// <summary>This value drops before the row, as its sibling.</summary>
     Before,
-    /// <summary>Inside the row's element.</summary>
+    /// <summary>This value drops inside the row's element.</summary>
     Into,
-    /// <summary>After the row, as its sibling.</summary>
+    /// <summary>This value drops after the row, as its sibling.</summary>
     After,
 }
 
 public sealed partial class XamlPreview
 {
-    /// <summary>
-    /// Where something dropped on a row of the element tree would go, or null if nowhere. The top
-    /// of a row means before it, the bottom after it and the middle inside it, as far as each is
-    /// possible.
-    /// </summary>
+    /// <summary>This method works out where something dropped on a row of the tree would go.</summary>
     /// <param name="document">The document the tree shows.</param>
     /// <param name="over">The element of the row.</param>
     /// <param name="down">How far down the row the pointer is, from 0 to 1.</param>
     /// <param name="dragged">The element being moved, if it is one of the document's.</param>
     /// <returns>The containing element, the place among its children and the part of the row, or null if nowhere.</returns>
+    /// <remarks>
+    /// It gives null if nowhere. The top of a row means before it, the bottom after it, and the middle
+    /// inside it, as far as each is possible.
+    /// </remarks>
     public static (int ParentId, int Index, TreeZone Zone)? TreeDrop(
         XamlDocument document, int over, double down, int? dragged = null)
     {

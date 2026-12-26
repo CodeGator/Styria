@@ -2,43 +2,46 @@ using System.Diagnostics;
 
 namespace Styria.Code;
 
-/// <summary>
-/// One run of the user's app at a time: that it is being started or is running, whether it was
-/// stopped from here, and what it said that tells how it ended.
-/// </summary>
+/// <summary>This class tracks one run of the user's app at a time.</summary>
+/// <remarks>
+/// It knows whether the app is being started or is running, whether it was stopped from here, and what
+/// it said that tells how it ended.
+/// </remarks>
 public sealed class RunSession
 {
     private readonly object _lines = new();
     private string _said = "";
     private string _failure = "";
 
-    /// <summary>Whether a run has begun and not yet ended: its build, start and wait.</summary>
+    /// <summary>This property tells whether a run has begun and not yet ended.</summary>
+    /// <remarks>A run is its build, start, and wait.</remarks>
     public bool Starting { get; private set; }
 
-    /// <summary>The app, from when it has started until the run ends.</summary>
+    /// <summary>This property gets the app, from when it starts until the run ends.</summary>
     public Process? App { get; private set; }
 
-    /// <summary>Whether the run's app was ended from here rather than by itself.</summary>
+    /// <summary>This property tells whether the app was ended from here rather than by itself.</summary>
     public bool Stopped { get; private set; }
 
-    /// <summary>Whether the app's files are in use: it is being started or it is running.</summary>
+    /// <summary>This property tells whether the app's files are in use.</summary>
+    /// <remarks>They are while it is being started or is running.</remarks>
     public bool Busy => Starting || App is not null;
 
-    /// <summary>Notes that a run has begun.</summary>
+    /// <summary>This method notes that a run has begun.</summary>
     public void Begin()
     {
         Starting = true;
         Stopped = false;
     }
 
-    /// <summary>Starts the project's app, remembering what it says.</summary>
+    /// <summary>This method starts the project's app, remembering what it says.</summary>
     /// <param name="wrote">Told each line the app writes, from a background thread.</param>
     /// <param name="target">The path of the project file.</param>
     /// <returns>The running process.</returns>
     public Process Launch(string target, Action<string> wrote) =>
         Launch(read => ProjectRun.Start(target, read), wrote);
 
-    /// <summary>Starts a process, remembering what it says.</summary>
+    /// <summary>This method starts a process, remembering what it says.</summary>
     /// <param name="start">Starts the process, giving each line it writes to what it is given.</param>
     /// <param name="wrote">Told each line the process writes.</param>
     /// <returns>The running process.</returns>
@@ -56,7 +59,7 @@ public sealed class RunSession
         return process;
     }
 
-    /// <summary>Takes in a line the app wrote.</summary>
+    /// <summary>This method takes in a line the app wrote.</summary>
     /// <param name="line">The line.</param>
     public void Record(string line)
     {
@@ -69,7 +72,7 @@ public sealed class RunSession
         }
     }
 
-    /// <summary>Ends the app, and what it started, if it is running.</summary>
+    /// <summary>This method ends the app, and what it started, if it is running.</summary>
     /// <remarks>An app that ended by itself first is not said to have been stopped.</remarks>
     /// <exception cref="System.ComponentModel.Win32Exception">It could not be ended.</exception>
     public void Stop()
@@ -79,14 +82,14 @@ public sealed class RunSession
         App?.Kill(true);
     }
 
-    /// <summary>Notes that the run is over, however it ended.</summary>
+    /// <summary>This method notes that the run is over, however it ended.</summary>
     public void End()
     {
         App = null;
         Starting = false;
     }
 
-    /// <summary>What to tell of how the app ended.</summary>
+    /// <summary>This method says how the app ended.</summary>
     /// <param name="what">What was run.</param>
     /// <param name="exitCode">The code the app ended with.</param>
     /// <returns>The words to show.</returns>

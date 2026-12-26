@@ -4,44 +4,45 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>Which side or middle controls are lined up by.</summary>
+/// <summary>This enum is the side or middle that controls are lined up by.</summary>
 public enum Alignment
 {
-    /// <summary>Along the left edges.</summary>
+    /// <summary>This value lines controls up along their left edges.</summary>
     Left,
 
-    /// <summary>Along the horizontal centres.</summary>
+    /// <summary>This value lines controls up along their horizontal centers.</summary>
     Center,
 
-    /// <summary>Along the right edges.</summary>
+    /// <summary>This value lines controls up along their right edges.</summary>
     Right,
 
-    /// <summary>Along the top edges.</summary>
+    /// <summary>This value lines controls up along their top edges.</summary>
     Top,
 
-    /// <summary>Along the vertical middles.</summary>
+    /// <summary>This value lines controls up along their vertical middles.</summary>
     Middle,
 
-    /// <summary>Along the bottom edges.</summary>
+    /// <summary>This value lines controls up along their bottom edges.</summary>
     Bottom,
 }
 
-/// <summary>
-/// Several controls selected at once. One of them leads: it has the handles, the properties shown
-/// are its own, and the others are lined up and sized by it.
-/// </summary>
+/// <summary>This class handles several controls selected at once.</summary>
+/// <remarks>
+/// One of them leads: it has the handles, the properties shown are its own, and the others are lined up
+/// and sized by it.
+/// </remarks>
 public sealed partial class MainWindow
 {
     private readonly List<int> _others = [];
     private readonly List<Border> _otherOutlines = [];
 
-    /// <summary>The control under the pointer when one of several was pressed.</summary>
+    /// <summary>This field holds the control under the pointer when one of several was pressed.</summary>
     private int? _clicked;
 
-    /// <summary>Every selected element, the leading one first.</summary>
+    /// <summary>This property lists every selected element, the leading one first.</summary>
     public IReadOnlyList<int> Selection => _selected is { } id ? [id, .. _others] : [];
 
-    /// <summary>Adds a control to the selection to lead it, or takes it out.</summary>
+    /// <summary>This method adds a control to the selection as its leader, or takes it out.</summary>
     /// <param name="id">The id of the control.</param>
     public void Toggle(int id)
     {
@@ -61,8 +62,9 @@ public sealed partial class MainWindow
         Choose(all.Count > 0 ? all[0] : null, all.Skip(1), syncTree: true);
     }
 
-    /// <summary>Lines the other selected controls up with the leading one, where they are free to move.</summary>
+    /// <summary>This method lines the other selected controls up with the leading one.</summary>
     /// <param name="how">How to line them up.</param>
+    /// <remarks>It moves only controls that are free to move.</remarks>
     public void Align(Alignment how)
     {
         if (!CanChange || _preview is not { } preview || _selected is not { } leading)
@@ -100,7 +102,7 @@ public sealed partial class MainWindow
             _status.Text = $"{held} couldn't be moved: their panel decides where they go.";
     }
 
-    /// <summary>Gives the other selected controls the leading one's width, height or both.</summary>
+    /// <summary>This method gives the other selected controls the leading one's width, height, or both.</summary>
     /// <param name="width">Whether to match the width.</param>
     /// <param name="height">Whether to match the height.</param>
     public void MatchSize(bool width, bool height)
@@ -123,11 +125,9 @@ public sealed partial class MainWindow
 
     private bool IsSelected(int id) => _selected == id || _others.Contains(id);
 
-    /// <summary>
-    /// The selected controls to act on, in the file's order: not the root, and not one that is
-    /// inside another of them.
-    /// </summary>
+    /// <summary>This method lists the selected controls to act on, in the file's order.</summary>
     /// <returns>The ids of the controls.</returns>
+    /// <remarks>It leaves out the root, and any control that is inside another selected one.</remarks>
     private List<int> Tops()
     {
         var chosen = Selection.ToHashSet();
@@ -167,7 +167,7 @@ public sealed partial class MainWindow
         Choose(leading, others, syncTree: false);
     }
 
-    /// <summary>Changes several elements where they are, so that the same ones stay selected.</summary>
+    /// <summary>This method changes several elements in place, so the same ones stay selected.</summary>
     /// <param name="done">What the edit is called, for undo.</param>
     /// <param name="edit">Makes the change.</param>
     private void EditSelected(string done, Action<Model.XamlDocument> edit)
@@ -181,9 +181,10 @@ public sealed partial class MainWindow
         Choose(leading, others, syncTree: true);
     }
 
-    /// <summary>Gives a property to every selected control that has it; a name only to the leader.</summary>
+    /// <summary>This method gives a property to every selected control that has it.</summary>
     /// <param name="name">The name of the property.</param>
     /// <param name="value">The value to give, or null to take it off.</param>
+    /// <remarks>A name goes only to the leader.</remarks>
     private void SetOnSelection(string name, string? value)
     {
         if (_selected is not { } id || _preview is null || _document is null)
@@ -239,7 +240,7 @@ public sealed partial class MainWindow
         ];
     }
 
-    /// <summary>Outlines the selected controls other than the leading one.</summary>
+    /// <summary>This method outlines the selected controls other than the leading one.</summary>
     /// <param name="by">How far the leading control has moved.</param>
     private void PlaceOthers(Vector by)
     {

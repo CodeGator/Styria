@@ -1,14 +1,15 @@
 namespace Styria.App;
 
-/// <summary>Writes files so that a crash or power cut leaves the old one or the new one, whole.</summary>
+/// <summary>This class writes files safely, so a crash leaves the old file or the new one.</summary>
+/// <remarks>A power cut does the same.</remarks>
 public static class SafeFile
 {
-    /// <summary>Writes a file so that a failure part way can never leave it half written.</summary>
+    /// <summary>This method writes a file so that a failure can never leave it half written.</summary>
     /// <param name="path">The path of the file.</param>
     /// <param name="bytes">What to write.</param>
     /// <remarks>
-    /// The bytes go to a new file beside the old one and are flushed to the disk before the new
-    /// one takes its name, which the file system does in one step.
+    /// The bytes go to a new file beside the old one and are flushed to the disk before the new one
+    /// takes its name, which the file system does in one step.
     /// </remarks>
     public static void Write(string path, ReadOnlySpan<byte> bytes)
     {

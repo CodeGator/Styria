@@ -7,7 +7,8 @@ using Styria.Code;
 
 namespace Styria.App;
 
-/// <summary>Help > Check for updates: says whether a newer release is published, and offers its page.</summary>
+/// <summary>This class is the window that Help > Check for updates opens.</summary>
+/// <remarks>It says whether a newer release is published, and offers its page.</remarks>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
     Justification = "The token source is disposed when the window closes.")]
 public sealed class UpdateWindow : Window
@@ -17,10 +18,10 @@ public sealed class UpdateWindow : Window
     private readonly CancellationTokenSource _cancel = new();
     private readonly string _url;
 
-    /// <summary>The version running.</summary>
+    /// <summary>This property gets the version that is running.</summary>
     public static Version Current => typeof(UpdateWindow).Assembly.GetName().Version!;
 
-    /// <summary>Makes the window.</summary>
+    /// <summary>This constructor creates the window.</summary>
     /// <param name="url">The address to ask for the latest release.</param>
     public UpdateWindow(string url = UpdateCheck.Latest)
     {

@@ -69,7 +69,8 @@ public sealed partial class MainWindow : Window
         IsVisible = false,
     };
 
-    /// <summary>A press that may become a drag: of a palette item, or of an element.</summary>
+    /// <summary>This field holds a press that may become a drag.</summary>
+    /// <remarks>It is a press on a palette item or on an element.</remarks>
     private (PaletteItem? Item, int? Element, Point Start)? _press;
     private DropTarget? _target;
     private bool _dragging;
@@ -90,7 +91,7 @@ public sealed partial class MainWindow : Window
         Padding = new Thickness(8),
     };
 
-    /// <summary>The folder of the open file's project while nobody has said it can be trusted.</summary>
+    /// <summary>This field holds the folder of the open file's project, until it is trusted.</summary>
     private string? _untrusted;
 
     private XamlDocument? _document;
@@ -101,12 +102,13 @@ public sealed partial class MainWindow : Window
     private int? _selected;
     private bool _syncing;
 
-    /// <summary>Whether the open file's project is waiting to be trusted, so that its code is not run.</summary>
+    /// <summary>This property tells whether the open file's project is waiting to be trusted.</summary>
+    /// <remarks>Until then, its code is not run.</remarks>
     public bool NeedsTrust => _untrusted is not null;
 
     private bool Trying => _views.SelectedIndex == 1;
 
-    /// <summary>Makes the window.</summary>
+    /// <summary>This constructor creates the window.</summary>
     /// <param name="path">The path of a form to open, or null.</param>
     /// <param name="layoutFile">Where the arrangement of the panels is kept, or null for the usual place.</param>
     public MainWindow(string? path, string? layoutFile = null)
@@ -227,7 +229,7 @@ public sealed partial class MainWindow : Window
         SetUpTour();
     }
 
-    /// <summary>Opens a form, asking first about unsaved changes.</summary>
+    /// <summary>This method opens a form, asking first about unsaved changes.</summary>
     /// <param name="path">The path of the form.</param>
     public void Open(string path)
     {
@@ -318,7 +320,8 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Says the open file's project can be built and run, and opens the file again with it.</summary>
+    /// <summary>This method trusts the open file's project, so it can be built and run.</summary>
+    /// <remarks>It then opens the file again, with the project.</remarks>
     public async Task TrustFolder()
     {
         if (_untrusted is not { } folder || _path is null)
@@ -347,7 +350,7 @@ public sealed partial class MainWindow : Window
         Open(path);
     }
 
-    /// <summary>Changes a property of an element.</summary>
+    /// <summary>This method changes a property of an element.</summary>
     /// <param name="id">The id of the element.</param>
     /// <param name="name">The name of the property.</param>
     /// <param name="value">The new value.</param>
@@ -358,7 +361,7 @@ public sealed partial class MainWindow : Window
             return id;
         });
 
-    /// <summary>Takes a property off an element, so that it has its usual value.</summary>
+    /// <summary>This method takes a property off an element, so it has its usual value.</summary>
     /// <param name="id">The id of the element.</param>
     /// <param name="name">The name of the property.</param>
     public void Reset(int id, string name) =>
@@ -368,7 +371,7 @@ public sealed partial class MainWindow : Window
             return id;
         });
 
-    /// <summary>Adds a control to the design.</summary>
+    /// <summary>This method adds a control to the design.</summary>
     /// <param name="item">The control to add.</param>
     public void Add(PaletteItem item)
     {
@@ -384,7 +387,7 @@ public sealed partial class MainWindow : Window
             copy => copy.Insert(place.ParentId, XamlPreview.Written(copy, item), place.AfterId));
     }
 
-    /// <summary>Deletes the selected controls.</summary>
+    /// <summary>This method deletes the selected controls.</summary>
     public void DeleteSelected()
     {
         if (_document is null)
@@ -402,20 +405,20 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    /// <summary>Takes back the last change.</summary>
+    /// <summary>This method takes back the last change.</summary>
     public void Undo() => Step(_undo, _redo, "Undone");
 
-    /// <summary>Makes again the change that was taken back.</summary>
+    /// <summary>This method makes again the change that was taken back.</summary>
     public void Redo() => Step(_redo, _undo, "Redone");
 
-    /// <summary>Selects an element, or nothing.</summary>
+    /// <summary>This method selects an element, or nothing.</summary>
     /// <param name="id">The id of the element, or null.</param>
     public void Select(int? id)
     {
         Choose(id, [], syncTree: true);
     }
 
-    /// <summary>Shows the view that is chosen, the design, the XAML or the code.</summary>
+    /// <summary>This method shows the chosen view: the design, the XAML, or the code.</summary>
     public void ShowView()
     {
         CancelDrag();
@@ -446,7 +449,7 @@ public sealed partial class MainWindow : Window
     }
 
     // Keys are handled here, after the focused control, so that a text box keeps its own.
-    /// <summary>Answers the keys of the window.</summary>
+    /// <summary>This method answers the keys pressed in the window.</summary>
     /// <param name="e">The event data.</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -478,12 +481,14 @@ public sealed partial class MainWindow : Window
         e.Handled = true;
     }
 
-    /// <summary>The title says which file is open, with a dot while it has unsaved changes.</summary>
+    /// <summary>This method puts the open file's name in the title.</summary>
+    /// <remarks>A dot shows while the file has unsaved changes.</remarks>
     private void ShowTitle() =>
         Title = _path is null ? "Styria" : $"{(Dirty ? "● " : "")}{Path.GetFileName(_path)} - Styria";
 
-    /// <summary>What is on disk, if the file is there and differs from what was last read or written.</summary>
+    /// <summary>This method reads the file again if it has changed on disk.</summary>
     /// <returns>The bytes, or null if the file is not there or has not changed.</returns>
+    /// <remarks>It compares what is there with what was last read or written.</remarks>
     private byte[]? ChangedOnDisk()
     {
         if (_path is null || !File.Exists(_path))
@@ -520,11 +525,12 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Asks MSBuild where a trusted project's assembly is before the file is opened, so that
-    /// opening it does not hold the window up. Whatever is wrong with the project is told by Open.
-    /// </summary>
+    /// <summary>This method asks MSBuild where a trusted project's assembly is, before the file opens.</summary>
     /// <param name="path">The path of the file.</param>
+    /// <remarks>
+    /// That way opening the file does not hold the window up. Open reports anything wrong with the
+    /// project.
+    /// </remarks>
     private static async Task PrepareAsync(string path)
     {
         try
@@ -538,7 +544,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Makes an edit on a copy, and keeps it only if the copy can still be drawn.</summary>
+    /// <summary>This method makes an edit on a copy, keeping it only if it can be drawn.</summary>
     /// <param name="done">What the edit is called, for undo.</param>
     /// <param name="edit">Makes the change, giving the id to select afterward, or null.</param>
     private void Edit(string done, Func<XamlDocument, int?> edit)

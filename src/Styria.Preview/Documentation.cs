@@ -6,7 +6,8 @@ using System.Xml.Linq;
 
 namespace Styria.Preview;
 
-/// <summary>The summaries in the XML documentation that sits beside an assembly, where it does.</summary>
+/// <summary>This class reads the XML documentation that sits beside an assembly.</summary>
+/// <remarks>It reads the summaries, where there are any.</remarks>
 internal static class Documentation
 {
     private static readonly ConcurrentDictionary<Assembly, Dictionary<string, XElement>> Files = new();

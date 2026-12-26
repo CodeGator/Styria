@@ -4,14 +4,15 @@ using Avalonia.Platform.Storage;
 
 namespace Styria.App;
 
-/// <summary>Making a new form, and saving one under another name.</summary>
+/// <summary>This class makes a new form, and saves one under another name.</summary>
 public sealed partial class MainWindow
 {
     private static readonly FilePickerFileType XamlFiles = new("Avalonia XAML") { Patterns = ["*.axaml"] };
 
-    /// <summary>Writes a new form, with code-behind if it is in a project, and opens it.</summary>
+    /// <summary>This method writes a new form and opens it.</summary>
     /// <param name="path">The path of the new form.</param>
     /// <param name="window">True for a window; false for a user control.</param>
+    /// <remarks>It includes code-behind if the form is in a project.</remarks>
     public async Task New(string path, bool window)
     {
         path = Path.GetFullPath(path);
@@ -37,11 +38,12 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>
-    /// Saves what is on screen under another name, leaving the old files as they were, and goes on
-    /// with the new ones. The class is renamed to match, as two forms can't share one.
-    /// </summary>
+    /// <summary>This method saves what is on screen under another name, and goes on with the new files.</summary>
     /// <param name="path">The path to save under.</param>
+    /// <remarks>
+    /// The old files are left as they were. The class is renamed to match, because two forms can't
+    /// share one.
+    /// </remarks>
     public async Task SaveAs(string path)
     {
         if (_document is null || _path is null)
@@ -86,9 +88,10 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The folder of the nearest project file above a path, trusted or not.</summary>
+    /// <summary>This method finds the folder of the nearest project file above a path.</summary>
     /// <param name="path">The path of a file.</param>
     /// <returns>The project's folder, or null if there is none.</returns>
+    /// <remarks>It does so whether or not the folder is trusted.</remarks>
     private static DirectoryInfo? ProjectFolderOf(string path)
     {
         var folder = new FileInfo(path).Directory;
@@ -97,14 +100,15 @@ public sealed partial class MainWindow
         return folder;
     }
 
-    /// <summary>The project a path belongs to, if it has just one and its folder is trusted.</summary>
+    /// <summary>This method finds the project a path belongs to.</summary>
     /// <param name="path">The path of a file.</param>
     /// <returns>The path of the project file, or null.</returns>
+    /// <remarks>It gives one only if there is just one and its folder is trusted.</remarks>
     private static string? ProjectFileOf(string path) =>
         ProjectFolderOf(path) is { } folder && TrustStore.Default.IsTrusted(folder.FullName)
             && folder.GetFiles("*.csproj") is [var only] ? only.FullName : null;
 
-    /// <summary>Has the system's dialog open over this window.</summary>
+    /// <summary>This method opens the system's dialog over this window.</summary>
     /// <typeparam name="T">The type of what the dialog gives.</typeparam>
     /// <param name="show">Opens the dialog.</param>
     /// <returns>What the dialog gave.</returns>

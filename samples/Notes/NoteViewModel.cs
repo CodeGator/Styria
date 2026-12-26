@@ -1,8 +1,8 @@
 namespace Notes;
 
-/// <summary>What the sample's window shows of a note.</summary>
+/// <summary>This class holds what the sample's window shows of a note.</summary>
 public class NoteViewModel
 {
-    /// <summary>The note's heading.</summary>
+    /// <summary>This property is the note's heading.</summary>
     public string Heading { get; set; } = "Shopping";
 }

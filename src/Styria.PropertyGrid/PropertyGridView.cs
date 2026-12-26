@@ -10,10 +10,11 @@ using Avalonia.Threading;
 
 namespace Styria.PropertyGrid;
 
-/// <summary>
-/// Names on the left, editors on the right. It only knows the lines it is given: an edit or a
-/// reset is raised for its owner to carry out, which then shows the new lines.
-/// </summary>
+/// <summary>This class shows names on the left and editors on the right.</summary>
+/// <remarks>
+/// It only knows the lines it is given. An edit or a reset is raised for its owner to carry out, which
+/// then shows the new lines.
+/// </remarks>
 public sealed class PropertyGridView : DockPanel
 {
     private readonly TextBlock _title = new() { FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center };
@@ -30,19 +31,21 @@ public sealed class PropertyGridView : DockPanel
     private object? _key;
     private double _nameWidth = 150;
 
-    /// <summary>A value was entered for a property.</summary>
+    /// <summary>This event is raised when a value is entered for a property.</summary>
     public event Action<string, string>? ValueSet;
 
-    /// <summary>A property is to go back to not being set.</summary>
+    /// <summary>This event is raised when a property is to go back to not being set.</summary>
     public event Action<string>? ValueReset;
 
-    /// <summary>A line was double-clicked, where its editor is <see cref="GridEditor.Handler"/>.</summary>
+    /// <summary>This event is raised when a line is double-clicked.</summary>
+    /// <remarks>It applies where its editor is the handler editor.</remarks>
     public event Action<string>? Activated;
 
-    /// <summary>Whether a box at the foot lets a property be typed that isn't listed.</summary>
+    /// <summary>This property tells whether a box at the foot accepts unlisted properties.</summary>
+    /// <remarks>The user types the name of a property that isn't listed.</remarks>
     public bool CanAddOthers { get; set; }
 
-    /// <summary>Makes the grid.</summary>
+    /// <summary>This constructor creates the grid.</summary>
     public PropertyGridView()
     {
         // A grid wants more lines on screen than the theme's usual sizes give.
@@ -73,7 +76,7 @@ public sealed class PropertyGridView : DockPanel
         _alphabetical.IsCheckedChanged += (_, _) => Fill();
     }
 
-    /// <summary>Shows an object's lines.</summary>
+    /// <summary>This method shows an object's lines.</summary>
     /// <param name="title">What they belong to.</param>
     /// <param name="key">Identifies it: showing the same one again keeps the scroll position.</param>
     /// <param name="properties">The lines.</param>
@@ -342,8 +345,9 @@ public sealed class PropertyGridView : DockPanel
         return new DockPanel { Children = { drop, Text(property) } };
     }
 
-    /// <summary>For anything the lines leave out, such as an event handler.</summary>
+    /// <summary>This method makes the lines for anything the others leave out.</summary>
     /// <returns>The panel.</returns>
+    /// <remarks>An event handler is an example.</remarks>
     private StackPanel Others()
     {
         var name = new TextBox { PlaceholderText = "Any other property" };
@@ -359,7 +363,8 @@ public sealed class PropertyGridView : DockPanel
         return new StackPanel { Spacing = 4, Margin = new Thickness(8, 12, 8, 8), Children = { name, value, add } };
     }
 
-    /// <summary>A change rebuilds the lines, so let the control that asked finish first.</summary>
+    /// <summary>This method runs an action after the control that asked has finished.</summary>
     /// <param name="action">What to do.</param>
+    /// <remarks>A change rebuilds the lines, so the control must be let finish first.</remarks>
     private static void Later(Action action) => Dispatcher.UIThread.Post(action);
 }

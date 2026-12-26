@@ -5,16 +5,18 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Styria.Code;
 
-/// <summary>A handler to be written: its name and the type of its event arguments.</summary>
+/// <summary>This record describes a handler to be written.</summary>
 /// <param name="Name">The handler's name.</param>
 /// <param name="ArgsNamespace">The namespace of the event arguments' type.</param>
 /// <param name="ArgsType">The name of the event arguments' type.</param>
+/// <remarks>It holds the handler's name and the type of its event arguments.</remarks>
 public sealed record Handler(string Name, string ArgsNamespace, string ArgsType);
 
-/// <summary>
-/// The C# file behind a XAML file. It is only ever added to: a method, and a using if that is
-/// missing. Everything already there stays exactly as it was.
-/// </summary>
+/// <summary>This class is the C# file behind a XAML file.</summary>
+/// <remarks>
+/// It is only ever added to: a method, and a using if that is missing. Everything already there stays
+/// exactly as it was.
+/// </remarks>
 public sealed class CodeBehind
 {
     private const int MaxBytes = 4 * 1024 * 1024;
@@ -22,7 +24,7 @@ public sealed class CodeBehind
     private readonly bool _hasPreamble;
     private readonly string _className;
 
-    /// <summary>The text of the code file, as it now is.</summary>
+    /// <summary>This property gets the text of the code file, as it now is.</summary>
     public string Text { get; private set; }
 
     private CodeBehind(string text, bool hasPreamble, string className)
@@ -33,7 +35,7 @@ public sealed class CodeBehind
         _ = Class();
     }
 
-    /// <summary>Reads a code-behind file.</summary>
+    /// <summary>This method reads a code-behind file.</summary>
     /// <param name="bytes">The file's contents, in UTF-8.</param>
     /// <param name="className">The full name the XAML gives in x:Class.</param>
     /// <returns>The code that was read.</returns>
@@ -54,9 +56,10 @@ public sealed class CodeBehind
         }
     }
 
-    /// <summary>The syntax errors in a C# text, with their lines and columns from 1.</summary>
+    /// <summary>This method finds the syntax errors in a C# text.</summary>
     /// <param name="text">The C# text.</param>
     /// <returns>The errors, with their lines and columns from 1.</returns>
+    /// <remarks>It gives their lines and columns, counting from one.</remarks>
     public static IReadOnlyList<(int Line, int Column, string Message)> SyntaxErrors(string text) =>
         CSharpSyntaxTree.ParseText(text).GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error)
@@ -67,17 +70,17 @@ public sealed class CodeBehind
                 d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)))
             .ToList();
 
-    /// <summary>The file's bytes, in UTF-8.</summary>
+    /// <summary>This method gives the file's bytes, in UTF-8.</summary>
     /// <returns>The bytes to save.</returns>
     public byte[] ToBytes() =>
         [.. _hasPreamble ? Encoding.UTF8.Preamble : [], .. new UTF8Encoding(false).GetBytes(Text)];
 
-    /// <summary>Whether the class has a member of this name.</summary>
+    /// <summary>This method tells whether the class has a member of this name.</summary>
     /// <param name="name">The member's name.</param>
     /// <returns>True if there is such a member; otherwise, false.</returns>
     public bool Has(string name) => Class().Members.Any(m => NameOf(m) == name);
 
-    /// <summary>The methods that could handle an event.</summary>
+    /// <summary>This method lists the methods that could handle an event.</summary>
     /// <param name="argsTypes">The event's argument type and the types that one is derived from.</param>
     /// <returns>The names of the methods.</returns>
     public IReadOnlyList<string> HandlersFor(IReadOnlyCollection<string> argsTypes) =>
@@ -90,7 +93,7 @@ public sealed class CodeBehind
             .Distinct()
             .ToList();
 
-    /// <summary>The line a method starts on, from 1.</summary>
+    /// <summary>This method finds the line a method starts on, counting from one.</summary>
     /// <param name="name">The method's name.</param>
     /// <returns>The line, or null if there is no such method.</returns>
     public int? LineOf(string name) =>
@@ -99,7 +102,7 @@ public sealed class CodeBehind
             ? method.Identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1
             : null;
 
-    /// <summary>Where a method is in <see cref="Text"/>.</summary>
+    /// <summary>This method finds where a method is in the text.</summary>
     /// <param name="name">The method's name.</param>
     /// <returns>The start and end of the method, or null if there is no such method.</returns>
     public (int Start, int End)? SpanOf(string name) =>
@@ -108,7 +111,7 @@ public sealed class CodeBehind
             ? (method.Span.Start, method.Span.End)
             : null;
 
-    /// <summary>Writes an empty handler at the end of the class.</summary>
+    /// <summary>This method writes an empty handler at the end of the class.</summary>
     /// <param name="handler">The handler to write.</param>
     public void Add(Handler handler)
     {

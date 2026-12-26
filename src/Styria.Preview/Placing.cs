@@ -6,30 +6,29 @@ using Avalonia.Layout;
 
 namespace Styria.Preview;
 
-/// <summary>
-/// The XAML for moving and resizing a control. XAML arranges controls in panels, so where one is
-/// comes from its alignment and margin, or in a Canvas from its place there.
-/// </summary>
+/// <summary>This class holds the XAML for moving and resizing a control.</summary>
+/// <remarks>
+/// XAML arranges controls in panels, so where one is comes from its alignment and margin, or in a
+/// Canvas from its place there.
+/// </remarks>
 public sealed partial class XamlPreview
 {
     private const double Smallest = 4;
 
-    /// <summary>
-    /// Whether an element can be put anywhere in what holds it. A panel that lines its children
-    /// up decides that itself; there a drag changes the order.
-    /// </summary>
+    /// <summary>This method tells whether an element can be put anywhere in what holds it.</summary>
     /// <param name="document">The document.</param>
     /// <param name="id">The id of the element.</param>
     /// <returns>True if it can be put anywhere; otherwise, false.</returns>
+    /// <remarks>
+    /// A panel that lines its children up decides that itself, and there a drag changes the order.
+    /// </remarks>
     public bool IsFreelyPlaced(XamlDocument document, int id) =>
         ControlFor(id) is { } control && document.Elements[id].ParentId is not null
         && (control.Parent is Canvas or Grid or Decorator or ContentControl
             or Avalonia.Controls.Presenters.ContentPresenter
             || control.Parent?.GetType() == typeof(Panel));
 
-    /// <summary>
-    /// Writes a move of a control into a copy of the document this preview was drawn from.
-    /// </summary>
+    /// <summary>This method writes a move of a control into a copy of the document.</summary>
     /// <param name="by">How far, in the preview.</param>
     /// <param name="from">
     /// <param name="document">The document.</param>
@@ -37,6 +36,7 @@ public sealed partial class XamlPreview
     /// Where the drag began, in the preview's coordinates; with it, a drag to another cell of a
     /// Grid moves the control to that cell.
     /// </param>
+    /// <remarks>The copy is of the document this preview was drawn from.</remarks>
     public void Move(XamlDocument document, int id, Vector by, Point? from = null)
     {
         if (ControlFor(id) is not { } control)
@@ -110,7 +110,7 @@ public sealed partial class XamlPreview
         SetMargin(document, id, margin, new Thickness(left, top, right, bottom));
     }
 
-    /// <summary>Writes a resize, given how far each edge is moved.</summary>
+    /// <summary>This method writes a resize, given how far each edge is moved.</summary>
     /// <param name="document">The document.</param>
     /// <param name="id">The id of the element.</param>
     /// <param name="edges">How far each edge moves.</param>
@@ -213,7 +213,7 @@ public sealed partial class XamlPreview
         }
     }
 
-    /// <summary>How many cells on a drag has gone, and how far apart those cells start.</summary>
+    /// <summary>This method works out how many cells a drag has gone, and how far apart they start.</summary>
     /// <param name="sizes">The sizes of the cells.</param>
     /// <param name="from">Where the drag started.</param>
     /// <param name="to">Where the drag is now.</param>
@@ -236,10 +236,11 @@ public sealed partial class XamlPreview
         document.SetAttribute(id, name, value);
     }
 
-    /// <summary>A binding or resource says more than a number could, so it isn't written over.</summary>
+    /// <summary>This method refuses to write over a binding or resource.</summary>
     /// <param name="document">The document.</param>
     /// <param name="id">The id of the element.</param>
     /// <param name="name">The name of the property.</param>
+    /// <remarks>It says more than a number could.</remarks>
     private static void Refuse(XamlDocument document, int id, string name)
     {
         if (document.Elements[id].Attributes.Any(a => a.Name == name && a.Value.StartsWith('{')))

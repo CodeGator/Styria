@@ -3,7 +3,7 @@ using Styria.Model;
 
 namespace Styria.Preview;
 
-/// <summary>An event a control can raise.</summary>
+/// <summary>This record is an event a control can raise.</summary>
 /// <param name="Name">The attribute that names its handler.</param>
 /// <param name="ArgsNamespace">The namespace of its argument type.</param>
 /// <param name="ArgsType">The argument type's name.</param>
@@ -14,7 +14,7 @@ public sealed record EventInfoItem(
 
 public sealed partial class XamlPreview
 {
-    /// <summary>The events of an element's type that a method in code-behind can handle.</summary>
+    /// <summary>This method lists the events of an element's type that a code-behind method can handle.</summary>
     /// <param name="document">The document.</param>
     /// <param name="elementId">The id of the element.</param>
     /// <returns>The events.</returns>
@@ -24,13 +24,13 @@ public sealed partial class XamlPreview
         return FindType(element.NamespaceUri, element.LocalName) is { } type ? EventsOf(type) : [];
     }
 
-    /// <summary>
-    /// The event a double-click on a control makes a handler for: what its kind is mostly used
-    /// for, else one of its own, else being loaded.
-    /// </summary>
+    /// <summary>This method picks the event a double-click on a control makes a handler for.</summary>
     /// <param name="document">The document.</param>
     /// <param name="elementId">The id of the element.</param>
     /// <returns>The name of the event, or null if there is none.</returns>
+    /// <remarks>
+    /// It is what the control's kind is mostly used for, else one of its own, else being loaded.
+    /// </remarks>
     public static string? DefaultEvent(XamlDocument document, int elementId)
     {
         var element = document.Elements[elementId];

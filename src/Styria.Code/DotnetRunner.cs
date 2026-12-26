@@ -2,21 +2,21 @@ using System.Diagnostics;
 
 namespace Styria.Code;
 
-/// <summary>What a run of <c>dotnet</c> left behind.</summary>
+/// <summary>This record holds what a run of dotnet left behind.</summary>
 /// <param name="ExitCode">The exit code, or -1 if it was stopped for taking too long.</param>
 /// <param name="Output">Everything it wrote to standard output.</param>
 /// <param name="Error">Everything it wrote to standard error.</param>
 /// <param name="TimedOut">Whether it was killed for outstaying its limit.</param>
 public sealed record DotnetResult(int ExitCode, string Output, string Error, bool TimedOut)
 {
-    /// <summary>Whether it ended well, before its limit.</summary>
+    /// <summary>This property tells whether the run ended well, before its limit.</summary>
     public bool Succeeded => ExitCode == 0 && !TimedOut;
 }
 
-/// <summary>Runs the <c>dotnet</c> command, so that what needs it can be tried without it.</summary>
+/// <summary>This interface runs the dotnet command, so what needs it can be tried without it.</summary>
 public interface IDotnetRunner
 {
-    /// <summary>Runs <c>dotnet</c> to its end, or kills it, and what it started, once it has had <paramref name="limit"/>.</summary>
+    /// <summary>This method runs dotnet until it ends or its limit is reached.</summary>
     /// <param name="workingDirectory">The folder to run in.</param>
     /// <param name="arguments">The arguments to give dotnet.</param>
     /// <param name="limit">How long to wait before killing it.</param>
@@ -24,20 +24,23 @@ public interface IDotnetRunner
     /// <returns>What dotnet wrote and how it ended.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancel"/> was cancelled; the process is killed first.</exception>
     /// <exception cref="System.ComponentModel.Win32Exception">The command could not be started.</exception>
+    /// <remarks>At the limit, dotnet and anything it started are killed.</remarks>
     Task<DotnetResult> RunAsync(string workingDirectory, IReadOnlyList<string> arguments, TimeSpan limit,
         CancellationToken cancel = default);
 }
 
-/// <summary>
-/// The real thing. Both streams are read as it runs, so that it can't stall on a full pipe, and
-/// whatever it says on standard error is kept for explaining a failure.
-/// </summary>
+/// <summary>This class is the real runner of dotnet.</summary>
+/// <remarks>
+/// Both streams are read as it runs, so that it can't stall on a full pipe. What it says on standard
+/// error is kept for explaining a failure.
+/// </remarks>
 public sealed class DotnetRunner : IDotnetRunner
 {
-    /// <summary>A generous limit for work that is not a build.</summary>
+    /// <summary>This field is a generous limit for work that is not a build.</summary>
     public static readonly TimeSpan Query = TimeSpan.FromSeconds(90);
 
-    /// <summary>What the rest of Styria runs <c>dotnet</c> with; tests put a fake here.</summary>
+    /// <summary>This property gets the runner the rest of Styria uses.</summary>
+    /// <remarks>Tests put a fake here.</remarks>
     public static IDotnetRunner Default { get; set; } = new DotnetRunner();
 
     /// <inheritdoc/>

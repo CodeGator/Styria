@@ -11,7 +11,7 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>The menu, the toolbar and the status bar.</summary>
+/// <summary>This class builds the menu, the toolbar, and the status bar.</summary>
 public sealed partial class MainWindow
 {
     private readonly Button _openButton = new();
@@ -69,7 +69,8 @@ public sealed partial class MainWindow
             await StartTour();
     }
 
-    /// <summary>Opens the user guide, which stays open beside the work, or brings it to the front.</summary>
+    /// <summary>This method opens the user guide, or brings it to the front.</summary>
+    /// <remarks>The guide stays open beside the work.</remarks>
     private void ShowGuide()
     {
         if (_guide is null)
@@ -176,11 +177,12 @@ public sealed partial class MainWindow
         return item;
     }
 
-    /// <summary>A menu item that does what a toolbar button does, and is off when it is.</summary>
+    /// <summary>This method makes a menu item that does what a toolbar button does.</summary>
     /// <param name="header">The words on the menu item.</param>
     /// <param name="button">The toolbar button it follows.</param>
     /// <param name="gesture">The keys that do the same, or null.</param>
     /// <returns>The new menu item.</returns>
+    /// <remarks>It is off whenever the button is.</remarks>
     private MenuItem Like(string header, Button button, KeyGesture? gesture)
     {
         var item = Item(header, gesture, () =>

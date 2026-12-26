@@ -6,10 +6,10 @@ using Avalonia.Themes.Fluent;
 
 namespace Styria.App;
 
-/// <summary>The application that shows the designer.</summary>
+/// <summary>This class is the application that shows the designer.</summary>
 public sealed class DesignerApp : Application
 {
-    /// <summary>Loads the application's styles.</summary>
+    /// <summary>This method loads the application's styles.</summary>
     public override void Initialize()
     {
         Styles.Add(new FluentTheme());
@@ -24,7 +24,7 @@ public sealed class DesignerApp : Application
         });
     }
 
-    /// <summary>Shows the main window once the framework is ready.</summary>
+    /// <summary>This method shows the main window once the framework is ready.</summary>
     public override void OnFrameworkInitializationCompleted()
     {
         Preferences.Apply(Preferences.Default.Theme);

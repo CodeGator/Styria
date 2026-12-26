@@ -6,15 +6,16 @@ using Microsoft.Language.Xml;
 
 namespace Styria.Model;
 
-/// <summary>
-/// A XAML file held as its own text. An edit replaces only the characters it has to, so
-/// comments, layout and anything the designer doesn't understand stay as they were.
-/// </summary>
+/// <summary>This class holds a XAML file as its own text.</summary>
+/// <remarks>
+/// An edit replaces only the characters it has to, so comments, layout, and anything the designer
+/// doesn't understand stay as they were.
+/// </remarks>
 public sealed class XamlDocument
 {
-    /// <summary>The largest file that is read, in bytes.</summary>
+    /// <summary>This constant is the largest file that is read, in bytes.</summary>
     public const int MaxBytes = 8 * 1024 * 1024;
-    /// <summary>The deepest nesting of elements that is read.</summary>
+    /// <summary>This constant is the deepest nesting of elements that is read.</summary>
     public const int MaxDepth = 128;
 
     private readonly Encoding _encoding;
@@ -22,10 +23,11 @@ public sealed class XamlDocument
 
     private const double Step = 10;
 
-    /// <summary>The text of the file, as it now is.</summary>
+    /// <summary>This property gets the text of the file, as it now is.</summary>
     public string Text { get; private set; }
 
-    /// <summary>All elements in document order; the first is the root.</summary>
+    /// <summary>This property lists all elements in document order.</summary>
+    /// <remarks>The first is the root.</remarks>
     public IReadOnlyList<XamlElement> Elements { get; private set; }
 
     private string Newline => Text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
@@ -38,7 +40,7 @@ public sealed class XamlDocument
         Text = text;
     }
 
-    /// <summary>Reads a file's bytes.</summary>
+    /// <summary>This method reads a file's bytes.</summary>
     /// <param name="bytes">The file's bytes.</param>
     /// <returns>The document that was read.</returns>
     /// <exception cref="InvalidDataException">The file is too large, badly encoded or not sound XML.</exception>
@@ -48,33 +50,35 @@ public sealed class XamlDocument
         return new XamlDocument(text, encoding, hasPreamble);
     }
 
-    /// <summary>
-    /// For a file that can't be loaded: its text, to be mended, and a stand-in document that
-    /// writes text back in the file's own encoding.
-    /// </summary>
+    /// <summary>This method makes a stand-in for a file that can't be loaded.</summary>
     /// <param name="bytes">The file's bytes.</param>
     /// <returns>The stand-in document and the text to mend.</returns>
     /// <exception cref="InvalidDataException">The file is too large or badly encoded.</exception>
+    /// <remarks>
+    /// It gives the file's text, to be mended, and a document that writes text back in the file's own
+    /// encoding.
+    /// </remarks>
     public static (XamlDocument StandIn, string Text) Unloadable(byte[] bytes)
     {
         var (text, encoding, hasPreamble) = Decode(bytes);
         return (new XamlDocument("<Panel xmlns=\"https://github.com/avaloniaui\" />", encoding, hasPreamble), text);
     }
 
-    /// <summary>The bytes to save, in the encoding the file was read with.</summary>
+    /// <summary>This method gives the bytes to save, in the encoding the file was read with.</summary>
     /// <returns>The bytes to save.</returns>
     public byte[] ToBytes() => Encode(Text);
 
-    /// <summary>Other text as this file's bytes, such as text typed that doesn't parse yet.</summary>
+    /// <summary>This method turns other text into this file's bytes.</summary>
     /// <param name="text">The text to encode.</param>
     /// <returns>The bytes.</returns>
+    /// <remarks>It suits text typed that doesn't parse yet.</remarks>
     public byte[] Encode(string text)
     {
         var preamble = _hasPreamble ? _encoding.Preamble : [];
         return [.. preamble, .. _encoding.GetBytes(text)];
     }
 
-    /// <summary>Changes an attribute's value, or adds the attribute after the last one.</summary>
+    /// <summary>This method changes an attribute's value, or adds the attribute after the last one.</summary>
     /// <param name="elementId">The id of the element.</param>
     /// <param name="name">The name of the attribute.</param>
     /// <param name="value">The new value.</param>
@@ -114,15 +118,16 @@ public sealed class XamlDocument
         Text = text;
     }
 
-    /// <summary>
-    /// Writes a new element inside another: after one of its children, or else last. Only the
-    /// new lines are added, indented like their neighbours.
-    /// </summary>
+    /// <summary>This method writes a new element inside another.</summary>
     /// <param name="parentId">The id of the containing element.</param>
     /// <param name="xml">The XAML of the new element.</param>
     /// <param name="afterId">The id of the child to go after, or null to go last.</param>
     /// <returns>The new element's id.</returns>
     /// <exception cref="InvalidDataException">The result would not be sound XML.</exception>
+    /// <remarks>
+    /// It goes after one of the children, or else last. Only the new lines are added, indented like
+    /// their neighbours.
+    /// </remarks>
     public int Insert(int parentId, string xml, int? afterId = null)
     {
         var parent = Elements[parentId];
@@ -170,7 +175,7 @@ public sealed class XamlDocument
         return Elements.First(e => e.Start == at).Id;
     }
 
-    /// <summary>An element as it is written, with its own indentation taken off.</summary>
+    /// <summary>This method gives an element as it is written, with its own indentation taken off.</summary>
     /// <param name="elementId">The id of the element.</param>
     /// <returns>The element, as written.</returns>
     public string Fragment(int elementId)
@@ -180,12 +185,12 @@ public sealed class XamlDocument
         return Reindent(text, IndentOf(element.Start), "", Quoted(text));
     }
 
-    /// <summary>
-    /// The elements side by side in some XAML, such as what several copied controls make. What
-    /// can't be read that way is given back whole.
-    /// </summary>
+    /// <summary>This method splits XAML into the elements side by side in it.</summary>
     /// <param name="xml">The XAML text.</param>
     /// <returns>The elements, as written.</returns>
+    /// <remarks>
+    /// That is what several copied controls make. What can't be read that way is given back whole.
+    /// </remarks>
     public static IReadOnlyList<string> Split(string xml)
     {
         // Prefixes are declared elsewhere; any stand-in lets the text be read.
@@ -206,15 +211,16 @@ public sealed class XamlDocument
         }
     }
 
-    /// <summary>
-    /// Writes a copied element inside another, as <see cref="Insert"/> does. It is indented to
-    /// suit, names already taken are numbered, and it is moved off anything it would hide.
-    /// </summary>
+    /// <summary>This method writes a copied element inside another, as Insert does.</summary>
     /// <param name="parentId">The id of the containing element.</param>
     /// <param name="fragment">The XAML of the copied element.</param>
     /// <param name="afterId">The id of the child to go after, or null to go last.</param>
     /// <returns>The new element's id.</returns>
     /// <exception cref="InvalidDataException">The result would not be sound XML.</exception>
+    /// <remarks>
+    /// It is indented to suit, names already taken are numbered, and it is moved off anything it would
+    /// hide.
+    /// </remarks>
     public int Paste(int parentId, string fragment, int? afterId = null)
     {
         fragment = fragment.Replace("\r\n", "\n").Replace("\n", Newline);
@@ -244,14 +250,14 @@ public sealed class XamlDocument
         }
     }
 
-    /// <summary>
-    /// Writes a new element as the given child of another, counting its element children from
-    /// zero. A comment above an element stays with it.
-    /// </summary>
+    /// <summary>This method writes a new element as a given child of another.</summary>
     /// <param name="parentId">The id of the containing element.</param>
     /// <param name="index">The place among its element children, counting from zero.</param>
     /// <param name="xml">The XAML of the new element.</param>
     /// <returns>The new element's id.</returns>
+    /// <remarks>
+    /// The index counts element children from zero. A comment above an element stays with it.
+    /// </remarks>
     public int InsertAt(int parentId, int index, string xml)
     {
         var children = Elements.Where(e => e.ParentId == parentId).ToList();
@@ -271,15 +277,13 @@ public sealed class XamlDocument
         return Elements.First(e => e.Start == at + lead.Length).Id;
     }
 
-    /// <summary>
-    /// Moves an element, as it is written, to be the given child of another. The index counts the
-    /// new parent's element children without the one being moved.
-    /// </summary>
+    /// <summary>This method moves an element, as it is written, to be a given child of another.</summary>
     /// <param name="elementId">The id of the element to move.</param>
     /// <param name="parentId">The id of the new containing element.</param>
     /// <param name="index">The place among its element children, counting from zero.</param>
     /// <returns>The element's new id.</returns>
     /// <exception cref="InvalidOperationException">It is the root, or would go inside itself.</exception>
+    /// <remarks>The index counts the new parent's element children without the one being moved.</remarks>
     public int Move(int elementId, int parentId, int index)
     {
         var element = Elements[elementId];
@@ -313,9 +317,10 @@ public sealed class XamlDocument
         }
     }
 
-    /// <summary>Removes an element and what is in it, with its lines if it had them to itself.</summary>
+    /// <summary>This method removes an element and what is in it.</summary>
     /// <param name="elementId">The id of the element.</param>
     /// <exception cref="InvalidOperationException">It is the root.</exception>
+    /// <remarks>It removes the lines too, if the element had them to itself.</remarks>
     public void Delete(int elementId)
     {
         var element = Elements[elementId];
@@ -341,7 +346,7 @@ public sealed class XamlDocument
         Text = text;
     }
 
-    /// <summary>Takes an attribute out, with the white space before it.</summary>
+    /// <summary>This method takes an attribute out, with the white space before it.</summary>
     /// <param name="elementId">The id of the element.</param>
     /// <param name="name">The name of the attribute.</param>
     public void RemoveAttribute(int elementId, string name)
@@ -462,7 +467,7 @@ public sealed class XamlDocument
         return result.ToString();
     }
 
-    /// <summary>The indentation a child of an element gets.</summary>
+    /// <summary>This method works out the indentation a child of an element gets.</summary>
     /// <param name="parentId">The id of the containing element.</param>
     /// <returns>The indentation.</returns>
     private string ChildIndent(int parentId)
@@ -488,7 +493,7 @@ public sealed class XamlDocument
         return Text[start..end];
     }
 
-    /// <summary>One level of the file's own indentation, or two spaces.</summary>
+    /// <summary>This method works out one level of the file's own indentation, or two spaces.</summary>
     /// <returns>The indentation.</returns>
     private string IndentUnit()
     {
@@ -525,12 +530,13 @@ public sealed class XamlDocument
         return result.ToString();
     }
 
-    /// <summary>
-    /// System.Xml decides whether the text is sound and what it says (it refuses DTDs); the
-    /// full-fidelity parser only says where things are.
-    /// </summary>
+    /// <summary>This method reads the text into elements.</summary>
     /// <param name="text">The text of the file.</param>
     /// <returns>The elements, in document order.</returns>
+    /// <remarks>
+    /// System.Xml decides whether the text is sound and what it says (it refuses DTDs). The full-
+    /// fidelity parser only says where things are.
+    /// </remarks>
     private static List<XamlElement> Parse(string text)
     {
         var facts = Check(text);

@@ -2,18 +2,19 @@ using Styria.Code;
 
 namespace Styria.App;
 
-/// <summary>The project is built after a save, for the compiler's own verdict.</summary>
+/// <summary>This class builds the project after a save, to get the compiler's verdict.</summary>
 public sealed partial class MainWindow
 {
     private IReadOnlyList<EditorError> _buildXaml = [];
     private IReadOnlyList<EditorError> _buildCode = [];
     private readonly BuildCoordinator _builds = new();
 
-    /// <summary>The build under way or last done.</summary>
+    /// <summary>This property is the build under way, or the last one done.</summary>
     public Task Building => _builds.Building;
 
-    /// <summary>The project of the open file, or null if it has none or its folder is not trusted.</summary>
+    /// <summary>This method finds the project of the open file.</summary>
     /// <returns>The path of the project file, or null.</returns>
+    /// <remarks>It gives nothing if the file has no project or its folder is not trusted.</remarks>
     private string? ProjectFile() => _path is null ? null : ProjectFileOf(_path);
 
     private void Build()
@@ -71,7 +72,7 @@ public sealed partial class MainWindow
         _status.Text = $"Saved. Build failed with {errors.Count} error(s). {where}{first.Message}";
     }
 
-    /// <summary>Errors of the last build stop counting once the text they were in is changed.</summary>
+    /// <summary>This method drops the last build's errors once the text they were in changes.</summary>
     private void ForgetXamlBuildErrors()
     {
         if (_buildXaml.Count == 0)
@@ -80,7 +81,7 @@ public sealed partial class MainWindow
         ShowXamlError(_draft is null ? [] : _xaml.Errors);
     }
 
-    /// <summary>What is known now, and what the build found on other lines.</summary>
+    /// <summary>This method combines what is known now with what the build found on other lines.</summary>
     /// <param name="now">What is known now.</param>
     /// <param name="built">What the build found.</param>
     /// <returns>The errors to show.</returns>

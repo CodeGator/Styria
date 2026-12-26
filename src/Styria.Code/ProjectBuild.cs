@@ -3,17 +3,18 @@ using System.Text.RegularExpressions;
 
 namespace Styria.Code;
 
-/// <summary>An error the build reported. <paramref name="File"/> is null if it names no place.</summary>
+/// <summary>This record describes an error the build reported.</summary>
 /// <param name="Line">The line, from 1.</param>
 /// <param name="Column">The column, from 1.</param>
 /// <param name="Message">What is wrong.</param>
 /// <param name="File">The path of the file, or null.</param>
+/// <remarks>The file is null if the error names no place.</remarks>
 public sealed record BuildError(string? File, int Line, int Column, string Message);
 
-/// <summary>Builds a project as the user would, and reads what it says is wrong.</summary>
+/// <summary>This class builds a project as the user would, and reads what it says is wrong.</summary>
 public static partial class ProjectBuild
 {
-    /// <summary>Builds a project.</summary>
+    /// <summary>This method builds a project.</summary>
     /// <param name="projectFile">The path of the project file.</param>
     /// <param name="runner">Runs dotnet, or null to run the real one.</param>
     /// <param name="limit">How long to wait for the build, or null for the usual time.</param>
@@ -38,7 +39,7 @@ public static partial class ProjectBuild
         return [new BuildError(null, 0, 0, why ?? "The build failed. Run dotnet build to see why.")];
     }
 
-    /// <summary>The errors in a build's output, each once.</summary>
+    /// <summary>This method finds the errors in a build's output, each once.</summary>
     /// <param name="output">What the build wrote.</param>
     /// <returns>The errors.</returns>
     public static IReadOnlyList<BuildError> Parse(string output)

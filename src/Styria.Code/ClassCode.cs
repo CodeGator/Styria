@@ -4,26 +4,27 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Styria.Code;
 
-/// <summary>A method of the class behind a XAML file.</summary>
+/// <summary>This record describes a method of the class behind a XAML file.</summary>
 /// <param name="ArgsType">The simple name of its event arguments, if it is shaped like a handler.</param>
 /// <param name="Shape">Its parameters and body without its name: the same before and after a rename.</param>
 /// <param name="File">The file it is in.</param>
 /// <param name="Name">The method's name.</param>
 public sealed record Method(string Name, string? ArgsType, string Shape, string File);
 
-/// <summary>
-/// Everything the class behind a XAML file is made of: its parts in every file of the project,
-/// and the classes of the project it derives from. It is only read, to see what exists.
-/// </summary>
+/// <summary>This class holds everything the class behind a XAML file is made of.</summary>
+/// <remarks>
+/// That is its parts in every file of the project, and the classes of the project it derives from. It
+/// is only read, to see what exists.
+/// </remarks>
 public sealed class ClassCode
 {
     private const int MaxFiles = 5000;
     private const long MaxBytes = 4 * 1024 * 1024;
 
-    /// <summary>The names of all members, inherited ones included.</summary>
+    /// <summary>This property lists the names of all members, inherited ones included.</summary>
     public IReadOnlySet<string> Members { get; }
 
-    /// <summary>The methods the class itself declares.</summary>
+    /// <summary>This property lists the methods the class itself declares.</summary>
     public IReadOnlyList<Method> Methods { get; }
 
     private ClassCode(HashSet<string> members, List<Method> methods)
@@ -32,13 +33,13 @@ public sealed class ClassCode
         Methods = methods;
     }
 
-    /// <summary>The methods that could handle an event.</summary>
+    /// <summary>This method lists the methods that could handle an event.</summary>
     /// <param name="argsTypes">The types of the event arguments that are accepted.</param>
     /// <returns>The names of the methods.</returns>
     public IReadOnlyList<string> HandlersFor(IReadOnlyCollection<string> argsTypes) =>
         Methods.Where(m => m.ArgsType is not null && argsTypes.Contains(m.ArgsType)).Select(m => m.Name).Distinct().ToList();
 
-    /// <summary>Reads the class behind a XAML file.</summary>
+    /// <summary>This method reads the class behind a XAML file.</summary>
     /// <param name="edited">The code file as it is being edited, if not as it is on disk.</param>
     /// <param name="codeBehindPath">The path of the code-behind file.</param>
     /// <param name="className">The class's full name.</param>
@@ -103,7 +104,7 @@ public sealed class ClassCode
         return new ClassCode(members, methods);
     }
 
-    /// <summary>The C# files of the project the code file is in, or else of its folder.</summary>
+    /// <summary>This method finds the C# files of the code file's project, or else of its folder.</summary>
     /// <param name="codeBehindPath">The path of the code-behind file.</param>
     /// <returns>The paths of the C# files.</returns>
     private static IEnumerable<string> Sources(string codeBehindPath)

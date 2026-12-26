@@ -8,7 +8,8 @@ using Avalonia.Platform;
 
 namespace Styria.App;
 
-/// <summary>Help > User guide: the contents at the left and the guide beside them.</summary>
+/// <summary>This class is the window that Help > User guide opens.</summary>
+/// <remarks>It has the contents at the left and the guide beside them.</remarks>
 public sealed class GuideWindow : Window
 {
     private const double TextSize = 14.5;
@@ -19,10 +20,10 @@ public sealed class GuideWindow : Window
     private readonly List<Control> _headings = [];
     private bool _following;
 
-    /// <summary>The section being shown, from zero.</summary>
+    /// <summary>This property gets the section being shown, counting from zero.</summary>
     public int Section => _contents.SelectedIndex;
 
-    /// <summary>Makes the window.</summary>
+    /// <summary>This constructor creates the window.</summary>
     public GuideWindow()
     {
         Title = "Styria user guide";
@@ -66,7 +67,7 @@ public sealed class GuideWindow : Window
         };
     }
 
-    /// <summary>Scrolls to a section, as a click in the contents does.</summary>
+    /// <summary>This method scrolls to a section, as a click in the contents does.</summary>
     /// <param name="section">The section to show, from zero.</param>
     public void GoTo(int section)
     {

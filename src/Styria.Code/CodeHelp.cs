@@ -11,32 +11,36 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Styria.Code;
 
-/// <summary>A control a XAML file names, and its full type name.</summary>
+/// <summary>This record describes a control that a XAML file names.</summary>
 /// <param name="Name">The control's name.</param>
 /// <param name="Type">The control's full type name.</param>
+/// <remarks>It holds the control's name and its full type name.</remarks>
 public sealed record NamedControl(string Name, string Type);
 
-/// <summary>What a XAML file adds to its class when built: its named controls.</summary>
+/// <summary>This record describes what a XAML file adds to its class when built.</summary>
 /// <param name="Name">The class's full name.</param>
 /// <param name="Controls">The controls it names.</param>
+/// <remarks>That is its named controls.</remarks>
 public sealed record XamlClass(string Name, IReadOnlyList<NamedControl> Controls);
 
-/// <summary>An error in C#, with its line and column from 1.</summary>
+/// <summary>This record describes an error in C#.</summary>
 /// <param name="Line">The line, from 1.</param>
 /// <param name="Column">The column, from 1.</param>
 /// <param name="Message">What is wrong.</param>
+/// <remarks>It holds the line and column, counting from one.</remarks>
 public sealed record CodeError(int Line, int Column, string Message);
 
-/// <summary>Words that could be typed, replacing from <paramref name="Start"/> up to the caret.</summary>
+/// <summary>This record holds a set of suggestions for the text at the caret.</summary>
 /// <param name="Words">The words that could be typed.</param>
 /// <param name="Start">Where the replaced text starts.</param>
+/// <remarks>They replace the text from the start up to the caret.</remarks>
 public sealed record CodeCompletions(int Start, IReadOnlyList<string> Words);
 
-/// <summary>
-/// A project read the way the compiler reads it, for suggestions and errors in one of its files
-/// as it is being edited. Loading it runs the project's source generators, so only do that for a
-/// project you trust.
-/// </summary>
+/// <summary>This class reads a project the way the compiler does, to help with its code.</summary>
+/// <remarks>
+/// It gives suggestions and errors for a file as it is being edited. Loading it runs the project's
+/// source generators, so only do that for a project you trust.
+/// </remarks>
 public sealed class CodeHelp
 {
     private readonly Solution _solution;
@@ -54,7 +58,7 @@ public sealed class CodeHelp
         (_parse, _folder, _read) = (parse, folder, read);
     }
 
-    /// <summary>Reads a project, to help with its code.</summary>
+    /// <summary>This method reads a project, to help with its code.</summary>
     /// <param name="projectFile">The path of the project file.</param>
     /// <returns>The project, read.</returns>
     /// <exception cref="InvalidDataException">The project can't be read.</exception>
@@ -119,7 +123,7 @@ public sealed class CodeHelp
         return new CodeHelp(solution, project, documents, generators, parse, file.DirectoryName!, read);
     }
 
-    /// <summary>Whether the project's files have changed since they were read.</summary>
+    /// <summary>This method tells whether the project's files have changed since they were read.</summary>
     /// <param name="except">The path of a file to leave out.</param>
     /// <returns>True if something has changed; otherwise, false.</returns>
     public bool IsStale(string except) =>
@@ -130,7 +134,7 @@ public sealed class CodeHelp
                 && !Path.GetRelativePath(_folder, path).Split(Path.DirectorySeparatorChar).Any(p => p is "bin" or "obj"))
             .Any(path => File.GetLastWriteTimeUtc(path) > _read);
 
-    /// <summary>The compiler's errors in a file, as it would be with this text.</summary>
+    /// <summary>This method finds the compiler's errors in a file, as it would be with this text.</summary>
     /// <param name="path">The path of the file.</param>
     /// <param name="text">The file's text.</param>
     /// <param name="xaml">What the project's XAML files add to their classes.</param>
@@ -150,7 +154,7 @@ public sealed class CodeHelp
                 .ToList();
         });
 
-    /// <summary>Suggests what could be typed at the caret.</summary>
+    /// <summary>This method suggests what could be typed at the caret.</summary>
     /// <param name="typed">The character just typed, or null if suggestions were asked for.</param>
     /// <param name="path">The path of the file.</param>
     /// <param name="text">The file's text.</param>

@@ -7,10 +7,12 @@ using Avalonia.Input.Platform;
 
 namespace Styria.App;
 
-/// <summary>Copying, cutting, pasting and duplicating controls, and nudging them with the arrows.</summary>
+/// <summary>This class copies, cuts, pastes, and duplicates controls.</summary>
+/// <remarks>It also nudges them with the arrow keys.</remarks>
 public sealed partial class MainWindow
 {
-    /// <summary>What was last copied, and the prefixes its file declared, for pasting into another.</summary>
+    /// <summary>This field holds what was last copied, and the prefixes its file declared.</summary>
+    /// <remarks>The prefixes are needed to paste into another file.</remarks>
     private (string Text, (string Name, string Value)[] Prefixes)? _copied;
 
     private readonly List<(MenuItem Item, Func<bool> Can)> _clipboardItems = [];
@@ -19,7 +21,7 @@ public sealed partial class MainWindow
 
     private bool CanTake => CanChange && Tops().Count > 0;
 
-    /// <summary>Copies the selected controls to the clipboard.</summary>
+    /// <summary>This method copies the selected controls to the clipboard.</summary>
     /// <returns>True if anything was copied; otherwise, false.</returns>
     public async Task<bool> CopySelected()
     {
@@ -54,7 +56,7 @@ public sealed partial class MainWindow
         return true;
     }
 
-    /// <summary>Copies the selected controls to the clipboard and deletes them.</summary>
+    /// <summary>This method copies the selected controls to the clipboard, then deletes them.</summary>
     public async Task CutSelected()
     {
         // Only what is safely on the clipboard is taken out.
@@ -63,7 +65,7 @@ public sealed partial class MainWindow
             DeleteSelected();
     }
 
-    /// <summary>Adds the controls on the clipboard to the design.</summary>
+    /// <summary>This method adds the controls on the clipboard to the design.</summary>
     public async Task Paste()
     {
         if (!CanChange || Clipboard is not { } clipboard)
@@ -91,14 +93,14 @@ public sealed partial class MainWindow
         Put("Pasted", text, itself);
     }
 
-    /// <summary>Adds a copy of each selected control beside it.</summary>
+    /// <summary>This method adds a copy of each selected control beside it.</summary>
     public void DuplicateSelected()
     {
         if (CanTake)
             Put("Duplicated", Copied(Tops()), beside: true);
     }
 
-    /// <summary>Moves the selected control a step, where it is free to be moved.</summary>
+    /// <summary>This method moves the selected control a step, where it is free to move.</summary>
     /// <param name="by">How far to move.</param>
     public void Nudge(Vector by)
     {
@@ -119,8 +121,9 @@ public sealed partial class MainWindow
         });
     }
 
-    /// <summary>The menu entries, made afresh for each menu they go in.</summary>
+    /// <summary>This method makes the clipboard menu entries.</summary>
     /// <returns>The menu entries.</returns>
+    /// <remarks>It is called afresh for each menu they go in.</remarks>
     private object[] ClipboardItems()
     {
         MenuItem Entry(string header, Key key, Func<bool> can, Action run)

@@ -10,7 +10,7 @@ using Dock.Model.Mvvm;
 
 namespace Styria.App;
 
-/// <summary>The panels round the views, and the View menu that looks after them.</summary>
+/// <summary>This class arranges the panels round the views, with the View menu.</summary>
 public sealed partial class MainWindow
 {
     private readonly Factory _factory = new() { HideToolsOnClose = true, HideDocumentsOnClose = true };
@@ -18,16 +18,17 @@ public sealed partial class MainWindow
     private Panels? _panels;
     private IRootDock? _root;
 
-    /// <summary>Where the arrangement of the panels is kept; with null it isn't.</summary>
+    /// <summary>This field holds where the arrangement of the panels is kept.</summary>
+    /// <remarks>With null it is not kept.</remarks>
     private string? _layoutFile;
 
-    /// <summary>How the panels are arranged now.</summary>
+    /// <summary>This property gets how the panels are arranged now.</summary>
     public SavedLayout Layout => Panels.Capture(_root!);
 
-    /// <summary>Puts the panels back where they started.</summary>
+    /// <summary>This method puts the panels back where they started.</summary>
     public void ResetLayout() => Arrange(Panels.Default);
 
-    /// <summary>Whether a panel is open.</summary>
+    /// <summary>This method tells whether a panel is open.</summary>
     /// <param name="name">The name of the panel.</param>
     /// <returns>True if the panel is shown; otherwise, false.</returns>
     public bool IsPanelShown(string name)
@@ -37,7 +38,7 @@ public sealed partial class MainWindow
             || (_root!.Windows ?? []).Any(w => w.Layout is { } inner && Under(inner).Contains(panel));
     }
 
-    /// <summary>Closes a panel.</summary>
+    /// <summary>This method closes a panel.</summary>
     /// <param name="name">The name of the panel.</param>
     public void HidePanel(string name)
     {
@@ -45,7 +46,7 @@ public sealed partial class MainWindow
             _factory.HideDockable(_panels!.All.First(p => p.Id == name));
     }
 
-    /// <summary>Brings a panel back if it was closed, and to the front if it is behind a tab.</summary>
+    /// <summary>This method brings back a closed panel, and to the front one behind a tab.</summary>
     /// <param name="name">The name of the panel.</param>
     public void ShowPanel(string name)
     {
@@ -68,7 +69,7 @@ public sealed partial class MainWindow
         _factory.SetActiveDockable(panel);
     }
 
-    /// <summary>Keeps the arrangement of the panels when the window closes.</summary>
+    /// <summary>This method keeps the arrangement of the panels when the window closes.</summary>
     /// <param name="e">The event data.</param>
     protected override void OnClosed(EventArgs e)
     {
@@ -94,12 +95,10 @@ public sealed partial class MainWindow
         return _dock;
     }
 
-    /// <summary>
-    /// A new place to show a panel's one view in. A view can only be in one place, so it is taken
-    /// from wherever it was last.
-    /// </summary>
+    /// <summary>This method makes a new place to show a panel's one view in.</summary>
     /// <param name="view">The view to show, or null.</param>
     /// <returns>The control to put in the panel.</returns>
+    /// <remarks>A view can only be in one place, so it is taken from wherever it was last.</remarks>
     private static Control Hold(Control? view)
     {
         var holder = new Decorator();
@@ -173,12 +172,11 @@ public sealed partial class MainWindow
         return view;
     }
 
-    /// <summary>
-    /// Where the pointer is over a control, which may be in another window: a panel can float.
-    /// </summary>
+    /// <summary>This method finds where the pointer is over a control.</summary>
     /// <param name="e">The pointer's event data.</param>
     /// <param name="target">The control the position is relative to.</param>
     /// <returns>The position of the pointer.</returns>
+    /// <remarks>The control may be in another window, because a panel can float.</remarks>
     private static Point At(PointerEventArgs e, Visual target)
     {
         if (e.Source is Visual source && TopLevel.GetTopLevel(source) is { } from

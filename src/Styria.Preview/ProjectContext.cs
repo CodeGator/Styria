@@ -9,10 +9,11 @@ using Styria.Code;
 
 namespace Styria.Preview;
 
-/// <summary>
-/// The built code of the project a XAML file belongs to, so that its own controls, data types
-/// and application resources can be used. Loading it runs the project's code.
-/// </summary>
+/// <summary>This class holds the built code of the project a XAML file belongs to.</summary>
+/// <remarks>
+/// That lets the file use the project's own controls, data types, and application resources. Loading it
+/// runs the project's code.
+/// </remarks>
 public sealed class ProjectContext
 {
     private static readonly Dictionary<string, ProjectContext> Loaded = new(StringComparer.OrdinalIgnoreCase);
@@ -22,13 +23,14 @@ public sealed class ProjectContext
     private readonly LoadContext _context;
     private readonly string _output;
 
-    /// <summary>Where each project's assembly goes, as MSBuild said when the project file was as it was then.</summary>
+    /// <summary>This field holds where each project's assembly goes.</summary>
+    /// <remarks>It is as MSBuild said when the project file was as it was then.</remarks>
     private static readonly Dictionary<string, (DateTime Written, string Output)> Outputs = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The project's assembly.</summary>
+    /// <summary>This property gets the project's assembly.</summary>
     public Assembly Assembly { get; }
 
-    /// <summary>The project's assembly, and those of the projects it refers to.</summary>
+    /// <summary>This property lists the project's assembly, and those of the projects it refers to.</summary>
     internal IEnumerable<Assembly> OwnAssemblies
     {
         get
@@ -42,10 +44,8 @@ public sealed class ProjectContext
         }
     }
 
-    /// <summary>
-    /// The assemblies of the packages the project refers to itself, not of what those bring with
-    /// them, as the build recorded them.
-    /// </summary>
+    /// <summary>This property lists the assemblies of the packages the project refers to itself.</summary>
+    /// <remarks>It leaves out what those packages bring with them. The build recorded them.</remarks>
     internal IEnumerable<(string Package, Assembly Assembly)> PackageAssemblies
     {
         get
@@ -62,10 +62,11 @@ public sealed class ProjectContext
         }
     }
 
-    /// <summary>Something that went wrong in reading the project, which the user may want to know of.</summary>
+    /// <summary>This property gets something that went wrong in reading the project.</summary>
+    /// <remarks>The user may want to know of it.</remarks>
     public string? Warning { get; private set; }
 
-    /// <summary>Whether the project has been built again since this was loaded from it.</summary>
+    /// <summary>This property tells whether the project has been built again since it was loaded.</summary>
     public bool Outdated { get; private set; }
 
     private ProjectContext(string directory, string output)
@@ -90,30 +91,29 @@ public sealed class ProjectContext
         ForgetKnownTypes();
     }
 
-    /// <summary>The project of the nearest folder above a file, or null if there is none.</summary>
+    /// <summary>This method finds the project of the nearest folder above a file.</summary>
     /// <param name="xamlPath">The path of the file.</param>
     /// <returns>The project, or null.</returns>
-    /// <remarks>Call <see cref="PrepareAsync"/> first where the caller must not wait on MSBuild.</remarks>
     /// <exception cref="InvalidDataException">The project can't be used as it is.</exception>
+    /// <remarks>It gives null if there is none.</remarks>
     public static ProjectContext? FindFor(string xamlPath) => ProjectOf(xamlPath) is { } project ? Open(project) : null;
 
-    /// <summary>The address the file has inside the built program, for the relative paths in it.</summary>
+    /// <summary>This method works out the address the file has inside the built program.</summary>
     /// <param name="xamlPath">The path of the file.</param>
     /// <returns>The address.</returns>
+    /// <remarks>The relative paths in the file need it.</remarks>
     public Uri AddressOf(string xamlPath)
     {
         var relative = Path.GetRelativePath(_directory, Path.GetFullPath(xamlPath)).Replace('\\', '/');
         return new Uri($"avares://{Assembly.GetName().Name}/{relative}");
     }
 
-    /// <summary>
-    /// Asks MSBuild, without holding anything up, where the assembly of the project a file belongs
-    /// to will be, so that opening the file then has no need to wait for it.
-    /// </summary>
+    /// <summary>This method asks MSBuild where the assembly of a file's project will be.</summary>
     /// <param name="xamlPath">The path of the form.</param>
     /// <param name="runner">Runs dotnet, or null to run the real one.</param>
     /// <param name="cancel">Cancels the question.</param>
     /// <exception cref="InvalidDataException">The project can't be read.</exception>
+    /// <remarks>It does not hold anything up, so opening the file then has no need to wait.</remarks>
     public static async Task PrepareAsync(string xamlPath, IDotnetRunner? runner = null, CancellationToken cancel = default)
     {
         if (ProjectOf(xamlPath) is { } project)
@@ -157,8 +157,9 @@ public sealed class ProjectContext
         return found;
     }
 
-    /// <summary>A new copy of the project's application, with its resources and styles.</summary>
+    /// <summary>This method makes a new copy of the project's application.</summary>
     /// <returns>The application, or null if there is none.</returns>
+    /// <remarks>The copy has its resources and styles.</remarks>
     internal Application? CreateApplication()
     {
         var type = Assembly.GetTypes().FirstOrDefault(t => !t.IsAbstract && t.IsSubclassOf(typeof(Application)));
@@ -169,11 +170,12 @@ public sealed class ProjectContext
         return application;
     }
 
-    /// <summary>
-    /// Avalonia's XAML loader lists the assemblies there are when it first runs, and never looks
-    /// again. It has no way to ask it to, so what it keeps is cleared, to be made afresh. A test
-    /// with a library loaded late fails if a newer Avalonia keeps it differently.
-    /// </summary>
+    /// <summary>This method clears what Avalonia's XAML loader keeps of the assemblies there are.</summary>
+    /// <remarks>
+    /// The loader lists the assemblies when it first runs, and never looks again. It has no way to ask
+    /// it to, so what it keeps is cleared, to be made afresh. A test with a library loaded late fails
+    /// if a newer Avalonia keeps it differently.
+    /// </remarks>
     private static void ForgetKnownTypes()
     {
         var compiler = typeof(AvaloniaRuntimeXamlLoader).Assembly
@@ -187,13 +189,14 @@ public sealed class ProjectContext
         }
     }
 
-    /// <summary>The assembly names of the referenced projects, which are usually their file names.</summary>
+    /// <summary>This method lists the assembly names of the referenced projects.</summary>
     /// <returns>The assembly names.</returns>
+    /// <remarks>They are usually the projects' file names.</remarks>
     private List<string> ReferencedProjects() => References("ProjectReference")
         .Select(path => Path.GetFileNameWithoutExtension(path.Replace('\\', '/')))
         .Where(n => n.Length > 0).Distinct().ToList();
 
-    /// <summary>What the project file itself asks for, of one kind.</summary>
+    /// <summary>This method lists what the project file itself asks for, of one kind.</summary>
     /// <param name="kind">The kind of item.</param>
     /// <returns>What the items name.</returns>
     private List<string> References(string kind)
@@ -224,11 +227,12 @@ public sealed class ProjectContext
         }
     }
 
-    /// <summary>
-    /// Which assemblies each package gives the project, and where they are, from the record that
-    /// restoring it leaves. A library's build doesn't copy them beside its own.
-    /// </summary>
+    /// <summary>This method works out which assemblies each package gives the project.</summary>
     /// <returns>Each package, its assembly and where it is.</returns>
+    /// <remarks>
+    /// It reads the record that restoring the project leaves. A library's build doesn't copy them
+    /// beside its own.
+    /// </remarks>
     private List<(string Package, string Assembly, string Path)> Recorded()
     {
         var found = ReadRecord(_directory, out var warning);
@@ -237,10 +241,11 @@ public sealed class ProjectContext
         return found;
     }
 
-    /// <summary>The project file of the nearest folder above a file, or null if there is none.</summary>
+    /// <summary>This method finds the project file of the nearest folder above a file.</summary>
     /// <param name="xamlPath">The path of the file.</param>
     /// <returns>The project file, or null.</returns>
     /// <exception cref="InvalidDataException">The folder has more than one project file.</exception>
+    /// <remarks>It gives null if there is none.</remarks>
     private static FileInfo? ProjectOf(string xamlPath)
     {
         for (var folder = new FileInfo(Path.GetFullPath(xamlPath)).Directory; folder is not null; folder = folder.Parent)
@@ -288,9 +293,10 @@ public sealed class ProjectContext
         }
     }
 
-    /// <summary>Where the project's assembly goes; only if not already told by <see cref="PrepareAsync"/> is it waited for.</summary>
+    /// <summary>This method works out where the project's assembly goes.</summary>
     /// <param name="project">The project file.</param>
     /// <returns>The path of the assembly.</returns>
+    /// <remarks>It waits for the answer only if PrepareAsync has not already been told.</remarks>
     private static string OutputOf(FileInfo project) =>
         KnownOutput(project) ?? Task.Run(() => OutputOfAsync(project, null, default)).GetAwaiter().GetResult();
 
@@ -332,16 +338,18 @@ public sealed class ProjectContext
         }
     }
 
-    /// <summary>
-    /// Loads the project's assemblies from memory, so the files stay free to be rebuilt. What
-    /// the designer has itself (Avalonia above all) is shared, so that the types match.
-    /// </summary>
+    /// <summary>This class loads the project's assemblies from memory.</summary>
+    /// <remarks>
+    /// That keeps the files free to be rebuilt. What the designer has itself, Avalonia above all, is
+    /// shared so that the types match.
+    /// </remarks>
     private sealed class LoadContext(string output) : AssemblyLoadContext
     {
         private readonly AssemblyDependencyResolver _resolver = new(output);
         private readonly string _folder = Path.GetDirectoryName(output)!;
 
-        /// <summary>Where the packages' assemblies are, for those not beside the project's.</summary>
+        /// <summary>This property lists where the packages' assemblies are.</summary>
+        /// <remarks>It covers those that are not beside the project's.</remarks>
         public Dictionary<string, string> Packaged { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public Assembly Load(string path) => LoadFromStream(new MemoryStream(File.ReadAllBytes(path)));

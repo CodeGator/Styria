@@ -5,13 +5,13 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>Asking what to do with unsaved changes before they would be lost.</summary>
+/// <summary>This class asks what to do with unsaved changes before they would be lost.</summary>
 public sealed partial class MainWindow
 {
     private bool _asking;
     private bool _closing;
 
-    /// <summary>Asks what to do about unsaved changes before the window closes.</summary>
+    /// <summary>This method asks about unsaved changes before the window closes.</summary>
     /// <param name="e">The event data.</param>
     protected override void OnClosing(WindowClosingEventArgs e)
     {
@@ -34,11 +34,9 @@ public sealed partial class MainWindow
         Close();
     }
 
-    /// <summary>
-    /// Whether it is all right to leave what is open: nothing is unsaved, or the user has saved it
-    /// or said to drop it.
-    /// </summary>
+    /// <summary>This method tells whether it is all right to leave what is open.</summary>
     /// <returns>True if it is all right to leave; otherwise, false.</returns>
+    /// <remarks>It is, if nothing is unsaved, or the user has saved it or said to drop it.</remarks>
     private async Task<bool> MayDiscard()
     {
         ApplyTyping();
@@ -85,12 +83,13 @@ public sealed partial class MainWindow
             ("Cancel", Unsaved.Cancel, false, true));
     }
 
-    /// <summary>A question over the window, answered by a button. Closing it gives the first value.</summary>
+    /// <summary>This method asks a question over the window, answered by a button.</summary>
     /// <typeparam name="T">The type of the answer.</typeparam>
     /// <param name="title">The title of the question.</param>
     /// <param name="message">The question.</param>
     /// <param name="choices">The buttons, each with its answer.</param>
     /// <returns>The answer of the button that was pressed.</returns>
+    /// <remarks>Closing the window gives the first value.</remarks>
     private Task<T> Choose<T>(string title, string message,
         params (string Text, T Value, bool IsDefault, bool IsCancel)[] choices) where T : struct
     {

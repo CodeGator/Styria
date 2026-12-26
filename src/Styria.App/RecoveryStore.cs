@@ -1,21 +1,24 @@
 namespace Styria.App;
 
-/// <summary>
-/// The folder where unsaved work is kept aside, and what one window has put there. Only a backup
-/// this store wrote is ever removed by it for being saved; others are left to be offered.
-/// </summary>
+/// <summary>This class is the folder where unsaved work is kept aside.</summary>
+/// <remarks>
+/// It also tracks what one window put there. It removes only a backup it wrote itself, once saved.
+/// Others are left to be offered.
+/// </remarks>
 public sealed class RecoveryStore(string folder)
 {
-    /// <summary>The backup written here and so removable, and what is in it.</summary>
+    /// <summary>This field holds the backup written here, and what is in it.</summary>
+    /// <remarks>Only a backup written here can be removed.</remarks>
     private (string File, string What)? _kept;
 
-    /// <summary>Where the backup of a form is kept.</summary>
+    /// <summary>This method works out where the backup of a form is kept.</summary>
     /// <param name="path">The path of the form.</param>
     /// <returns>The path of the backup.</returns>
     public string FileFor(string path) => Backup.FileFor(folder, path);
 
-    /// <summary>The newest backup of a file that still exists and is not another running designer's.</summary>
+    /// <summary>This method finds the newest backup whose file still exists.</summary>
     /// <returns>The newest backup, or null if there is none.</returns>
+    /// <remarks>It skips backups that belong to another running designer.</remarks>
     public Backup? Newest()
     {
         try
@@ -31,10 +34,7 @@ public sealed class RecoveryStore(string folder)
         }
     }
 
-    /// <summary>
-    /// Puts the unsaved work on a file aside as it now is, or removes what was put aside once
-    /// nothing is unsaved. What has not changed since it was last put aside is not written again.
-    /// </summary>
+    /// <summary>This method puts the unsaved work on a file aside as it is now.</summary>
     /// <param name="xaml">The XAML as it now is.</param>
     /// <param name="code">The code-behind as it now is, or null if it has no unsaved changes.</param>
     /// <param name="xamlSaved">The XAML as last read or written, for what is unsaved to be told from it.</param>
@@ -42,6 +42,10 @@ public sealed class RecoveryStore(string folder)
     /// <param name="path">The path of the form.</param>
     /// <exception cref="IOException">The backup could not be written.</exception>
     /// <exception cref="UnauthorizedAccessException">The backup could not be written.</exception>
+    /// <remarks>
+    /// If nothing is unsaved, it removes what was put aside. What has not changed since is not written
+    /// again.
+    /// </remarks>
     public void Keep(string path, byte[] xaml, byte[]? code, byte[] xamlSaved, byte[] codeSaved)
     {
         var file = FileFor(path);
@@ -61,22 +65,24 @@ public sealed class RecoveryStore(string folder)
         _kept = (file, what);
     }
 
-    /// <summary>From now on this store keeps the backup in a file up to date and removes it once saved.</summary>
+    /// <summary>This method has the store keep a backup up to date, and remove it once saved.</summary>
     /// <param name="file">The path of the backup.</param>
     public void Adopt(string file) => _kept = (file, "");
 
-    /// <summary>Removes the backup this store wrote, if any, as what it held is now saved.</summary>
+    /// <summary>This method removes the backup this store wrote, if any.</summary>
+    /// <remarks>What it held is now saved.</remarks>
     public void ForgetKept()
     {
         if (_kept is { } kept)
             Forget(kept.File);
     }
 
-    /// <summary>The backup waiting for a file that has just been opened, if there is work in it that is not already in the files.</summary>
+    /// <summary>This method finds the backup waiting for a file that has just been opened.</summary>
     /// <param name="path">The path of the form.</param>
     /// <param name="xamlSaved">The XAML as it is on disk.</param>
     /// <param name="codeSaved">The code as it is on disk.</param>
     /// <returns>The backup, or null if there is none.</returns>
+    /// <remarks>It gives one only if the backup has work that is not already in the files.</remarks>
     public Backup? Waiting(string path, byte[] xamlSaved, byte[] codeSaved)
     {
         var file = FileFor(path);
@@ -92,11 +98,11 @@ public sealed class RecoveryStore(string folder)
         return found;
     }
 
-    /// <summary>Gives up the work kept for a file, by the user's choice.</summary>
+    /// <summary>This method gives up the work kept for a file, at the user's choice.</summary>
     /// <param name="path">The path of the form.</param>
     public void Discard(string path) => Delete(FileFor(path));
 
-    /// <summary>Whether a file is other than it was when the work in the backup was begun.</summary>
+    /// <summary>This method tells whether a file differs from when the backup's work began.</summary>
     /// <param name="path">The path of the form.</param>
     /// <param name="kept">The code that was kept, or null.</param>
     /// <param name="was">A fingerprint of the file when the work began.</param>

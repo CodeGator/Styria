@@ -5,7 +5,8 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>Resizing the selected control by its handles, and moving it where it is free to be.</summary>
+/// <summary>This class resizes the selected control by its handles, and moves it.</summary>
+/// <remarks>It moves a control only where it is free to be moved.</remarks>
 public sealed partial class MainWindow
 {
     private const double HandleSize = 8;
@@ -15,7 +16,7 @@ public sealed partial class MainWindow
     private Thickness _edges;
     private Vector? _moveBy;
 
-    /// <summary>Resizes a control by how far each of its edges moves.</summary>
+    /// <summary>This method resizes a control by how far each of its edges moves.</summary>
     /// <param name="id">The id of the control.</param>
     /// <param name="edges">How far each edge moves.</param>
     public void Resize(int id, Thickness edges)
@@ -143,13 +144,12 @@ public sealed partial class MainWindow
         PlaceHandles(box);
     }
 
-    /// <summary>
-    /// Whether a drag of an element is moving it about where it is, rather than to another place.
-    /// </summary>
+    /// <summary>This method tells whether a drag moves an element about where it is.</summary>
     /// <param name="e">The pointer's event data.</param>
     /// <param name="element">The id of the element.</param>
     /// <param name="start">Where the drag started.</param>
     /// <returns>True if it moves about freely; otherwise, false.</returns>
+    /// <remarks>The alternative is moving it to another place.</remarks>
     private bool MovesFreely(PointerEventArgs e, int element, Point start)
     {
         if (_preview is null || _document is null || !_designer.IsVisible

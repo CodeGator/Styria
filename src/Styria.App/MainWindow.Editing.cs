@@ -12,7 +12,7 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>The XAML and C# as they are being edited, and getting them to and from disk.</summary>
+/// <summary>This class keeps the XAML and C# being edited, and gets them to and from disk.</summary>
 public sealed partial class MainWindow
 {
     private const int MaxCodeBytes = 4 * 1024 * 1024;
@@ -20,10 +20,12 @@ public sealed partial class MainWindow
     private readonly DispatcherTimer _xamlTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly DispatcherTimer _codeTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
 
-    /// <summary>XAML as typed while it can't be drawn; the design stays at the last that could.</summary>
+    /// <summary>This field holds XAML typed while it can't be drawn.</summary>
+    /// <remarks>The design stays at the last XAML that could be.</remarks>
     private string? _draft;
 
-    /// <summary>Whether the last change was typed, so that a run of typing is undone as one.</summary>
+    /// <summary>This field tells whether the last change was typed.</summary>
+    /// <remarks>A run of typing is undone as one.</remarks>
     private bool _typing;
 
     private string? _codeText;
@@ -42,7 +44,7 @@ public sealed partial class MainWindow
 
     private bool Dirty => XamlDirty || CodeDirty;
 
-    /// <summary>Takes in what has been typed now, without waiting for a pause.</summary>
+    /// <summary>This method takes in what has just been typed, without waiting for a pause.</summary>
     public void ApplyTyping()
     {
         if (_codeTimer.IsEnabled)
@@ -57,7 +59,7 @@ public sealed partial class MainWindow
         ApplyXaml(_xaml.Text);
     }
 
-    /// <summary>Takes in the code file, and reports what that changes.</summary>
+    /// <summary>This method takes in the code file, and reports what that changes.</summary>
     public void CheckCode()
     {
         try
@@ -82,10 +84,8 @@ public sealed partial class MainWindow
         ShowTitle();
     }
 
-    /// <summary>
-    /// Takes in a change made outside: at once if there is nothing of ours to lose, otherwise
-    /// by asking.
-    /// </summary>
+    /// <summary>This method takes in a change made outside Styria.</summary>
+    /// <remarks>It does so at once if nothing of ours would be lost, and otherwise asks.</remarks>
     public void CheckDisk()
     {
         ApplyTyping();
@@ -107,7 +107,8 @@ public sealed partial class MainWindow
         CheckCode();
     }
 
-    /// <summary>Takes the files as they are on disk. Undo brings back what was here before.</summary>
+    /// <summary>This method takes the files as they are on disk.</summary>
+    /// <remarks>Undo brings back what was here before.</remarks>
     public void Reload()
     {
         if (_document is null || _path is null)
@@ -150,7 +151,8 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Goes on with what is here; the next save replaces what is on disk.</summary>
+    /// <summary>This method goes on with what is here.</summary>
+    /// <remarks>The next save replaces what is on disk.</remarks>
     public void KeepMine()
     {
         try
@@ -169,7 +171,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Saves what is on screen to the open files.</summary>
+    /// <summary>This method saves what is on screen to the open files.</summary>
     public void Save()
     {
         if (_document is null || _path is null)
@@ -222,7 +224,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The Code tab is there only when there is code to show.</summary>
+    /// <summary>This method shows the Code tab only when there is code to show.</summary>
     public void RefreshCode()
     {
         _codeTab.IsVisible = _codeText is not null;
@@ -232,10 +234,11 @@ public sealed partial class MainWindow
             ShowCode();
     }
 
-    /// <summary>Names an event's handler, writing it into the code if there is no such method.</summary>
+    /// <summary>This method names an event's handler.</summary>
     /// <param name="id">The id of the element.</param>
     /// <param name="eventName">The name of the event.</param>
     /// <param name="method">The name of the handler.</param>
+    /// <remarks>It writes the handler into the code if no such method exists.</remarks>
     public void Handle(int id, string eventName, string method)
     {
         if (_document is null || Blocked()
@@ -274,9 +277,10 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>A double-click: makes a handler if there is none, and shows it in the code.</summary>
+    /// <summary>This method answers a double-click on an event.</summary>
     /// <param name="id">The id of the element.</param>
     /// <param name="eventName">The name of the event.</param>
+    /// <remarks>It makes a handler if there is none, and shows it in the code.</remarks>
     public void Activate(int id, string eventName)
     {
         if (_document is null || Blocked())
@@ -318,12 +322,12 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>
-    /// Whether the system may be asked to open a file for editing. It opens a file as its type is
-    /// set to be opened, which for a type that runs is running it.
-    /// </summary>
+    /// <summary>This method tells whether the system may be asked to open a file for editing.</summary>
     /// <param name="path">The path of the file.</param>
     /// <returns>True if the file may be opened for editing; otherwise, false.</returns>
+    /// <remarks>
+    /// It opens a file as its type is set to be opened, which for a type that runs is running it.
+    /// </remarks>
     internal static bool IsEditable(string path) =>
         Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase) && File.Exists(path)
         && (File.GetAttributes(path) & FileAttributes.Directory) == 0;
@@ -401,7 +405,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Where in the text an error is, as far as the exception says.</summary>
+    /// <summary>This method finds where in the text an error is, as far as the exception says.</summary>
     /// <param name="error">The exception that was thrown.</param>
     /// <param name="text">The text that was read.</param>
     /// <returns>The error, with its place.</returns>
@@ -450,7 +454,7 @@ public sealed partial class MainWindow
             tab.ClearValue(Avalonia.Controls.Primitives.TemplatedControl.ForegroundProperty);
     }
 
-    /// <summary>What edits the design rests while it is tried, or while the XAML is broken.</summary>
+    /// <summary>This method turns off what edits the design while it is tried or the XAML is broken.</summary>
     private void EnablePanes()
     {
         foreach (var pane in _editing)
@@ -459,7 +463,7 @@ public sealed partial class MainWindow
         UpdateButtons();
     }
 
-    /// <summary>A change to the design would overwrite what has been typed but can't be drawn.</summary>
+    /// <summary>This method tells whether a change would overwrite typed text that can't be drawn.</summary>
     /// <returns>True if the change would be lost; otherwise, false.</returns>
     private bool Blocked()
     {
@@ -483,7 +487,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Selects the innermost element at a position in the text.</summary>
+    /// <summary>This method selects the innermost element at a position in the text.</summary>
     /// <param name="position">The position in the text.</param>
     private void SelectAt(int position)
     {
@@ -496,7 +500,7 @@ public sealed partial class MainWindow
     private byte[] EncodeCode(string text) =>
         [.. _codeHasMark ? Encoding.UTF8.Preamble : [], .. new UTF8Encoding(false).GetBytes(text)];
 
-    /// <summary>The code file's bytes, if there is one that can be edited here.</summary>
+    /// <summary>This method reads the code file's bytes, if there is one that can be edited here.</summary>
     /// <returns>The bytes, or null if there is no code file to edit.</returns>
     private byte[]? CodeOnDisk()
     {
@@ -541,8 +545,9 @@ public sealed partial class MainWindow
         return _class;
     }
 
-    /// <summary>Lights up a method: the one asked for, or else one the selected element names.</summary>
+    /// <summary>This method lights up a method in the code.</summary>
     /// <param name="method">The name of the method, or null to choose one.</param>
+    /// <remarks>It picks the one asked for, or else one the selected element names.</remarks>
     private void ShowCode(string? method = null)
     {
         if (_codeText is null)
@@ -588,7 +593,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The code as it is being edited.</summary>
+    /// <summary>This method reads the code as it is being edited.</summary>
     /// <returns>The code being edited.</returns>
     private CodeBehind ReadCode()
     {

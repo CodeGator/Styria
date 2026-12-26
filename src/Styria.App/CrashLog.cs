@@ -2,22 +2,22 @@ using System.Text;
 
 namespace Styria.App;
 
-/// <summary>
-/// Keeps what went wrong, with the stack, where it can be sent to whoever mends it. What is shown
-/// to the user is the message alone; the rest would be lost without this.
-/// </summary>
+/// <summary>This class records what went wrong, with the stack, for whoever fixes it.</summary>
+/// <remarks>The user is shown only the message, so the rest would be lost without this log.</remarks>
 public static class CrashLog
 {
     private const long MostBytes = 512 * 1024;
     private static readonly object Gate = new();
 
-    /// <summary>Where the log is kept; tests put it elsewhere.</summary>
+    /// <summary>This property gets or sets where the log is kept.</summary>
+    /// <remarks>Tests put it elsewhere.</remarks>
     public static string File { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "logs", "styria.log");
 
-    /// <summary>Adds an entry. Failing to write it is not a reason to fail again, so it never throws.</summary>
+    /// <summary>This method adds an entry to the log.</summary>
     /// <param name="error">The exception that was thrown, or null if there was none.</param>
     /// <param name="what">What was being done.</param>
+    /// <remarks>Failing to write an entry is never a reason to fail again, so it never throws.</remarks>
     public static void Write(Exception? error, string what)
     {
         try
@@ -40,7 +40,8 @@ public static class CrashLog
         }
     }
 
-    /// <summary>Has what nobody caught written down before the program goes on or goes down.</summary>
+    /// <summary>This method writes down anything nobody caught.</summary>
+    /// <remarks>It does so before the program goes on or goes down.</remarks>
     public static void Watch()
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>

@@ -7,13 +7,11 @@ namespace Styria.Preview;
 
 public sealed partial class XamlPreview
 {
-    /// <summary>
-    /// The controls that can be put on a form from the project, the projects it refers to and the
-    /// packages it refers to.
-    /// </summary>
+    /// <summary>This method lists the controls that can be put on a form from the project.</summary>
     /// <param name="exceptClass">The class being edited, which can't go inside itself.</param>
     /// <param name="project">The project.</param>
     /// <returns>The controls.</returns>
+    /// <remarks>It includes the projects it refers to and the packages it refers to.</remarks>
     public static IReadOnlyList<PaletteItem> ProjectPalette(ProjectContext project, string? exceptClass)
     {
         var found = new List<PaletteItem>();
@@ -41,13 +39,14 @@ public sealed partial class XamlPreview
             .ThenBy(i => i.Space, StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>
-    /// The XAML to insert for a control. For a control of a project's own, the root is given a
-    /// prefix for its namespace if it has none yet.
-    /// </summary>
+    /// <summary>This method writes the XAML to insert for a control.</summary>
     /// <param name="document">The document.</param>
     /// <param name="item">The control.</param>
     /// <returns>The XAML.</returns>
+    /// <remarks>
+    /// For a control of a project's own, the root is given a prefix for its namespace if it has none
+    /// yet.
+    /// </remarks>
     public static string Written(XamlDocument document, PaletteItem item)
     {
         if (item.Space is not { } space || item.Unprefixed)

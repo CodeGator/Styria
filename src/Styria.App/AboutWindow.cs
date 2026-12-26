@@ -9,7 +9,8 @@ using Avalonia.Platform;
 
 namespace Styria.App;
 
-/// <summary>Help > About: the program, who made it, its license and what it is built from.</summary>
+/// <summary>This class is the window that Help > About opens.</summary>
+/// <remarks>It shows the program, who made it, its license, and what it is built from.</remarks>
 public sealed class AboutWindow : Window
 {
     private static readonly IBrush Faint = Brushes.Gray;
@@ -17,7 +18,7 @@ public sealed class AboutWindow : Window
     private readonly TabStrip _tabs = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ContentControl _page = new();
 
-    /// <summary>Makes the window.</summary>
+    /// <summary>This constructor creates the window.</summary>
     public AboutWindow()
     {
         Title = "About Styria";
@@ -58,10 +59,11 @@ public sealed class AboutWindow : Window
         return block;
     }
 
-    /// <summary>A link to a web page; an address of any other kind is only shown.</summary>
+    /// <summary>This method makes a link to a web page.</summary>
     /// <param name="text">The words to show.</param>
     /// <param name="url">The address the link goes to.</param>
     /// <returns>The control that shows the link.</returns>
+    /// <remarks>An address of any other kind is shown as text and cannot be clicked.</remarks>
     private static Control Link(string text, string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var address) && address.Scheme is "http" or "https"
             ? new HyperlinkButton

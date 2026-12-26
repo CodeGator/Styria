@@ -10,7 +10,8 @@ using Avalonia.VisualTree;
 
 namespace Styria.Preview;
 
-/// <summary>A drawn copy of a document, which knows the element each object came from.</summary>
+/// <summary>This class is a drawn copy of a document.</summary>
+/// <remarks>It knows the element each object came from.</remarks>
 public sealed partial class XamlPreview
 {
     private const string AvaloniaNamespace = "https://github.com/avaloniaui";
@@ -21,10 +22,11 @@ public sealed partial class XamlPreview
 
     private ThemeVariant? _themeAsked;
 
-    /// <summary>The control to put on the canvas.</summary>
+    /// <summary>This property gets the control to put on the canvas.</summary>
     public Control Root { get; private set; }
 
-    /// <summary>The control that stands for the file's root, whose size is the design's.</summary>
+    /// <summary>This property gets the control that stands for the file's root.</summary>
+    /// <remarks>Its size is the design's.</remarks>
     public Control Surface { get; private set; } = null!;
 
     private XamlPreview(XamlDocument document)
@@ -33,7 +35,7 @@ public sealed partial class XamlPreview
         Root = null!;
     }
 
-    /// <summary>Overrides the theme the project's application asks for, or restores it.</summary>
+    /// <summary>This method overrides the theme the project's application asks for, or restores it.</summary>
     /// <param name="variant">The theme, or null to restore the project's own.</param>
     public void SetTheme(ThemeVariant? variant)
     {
@@ -41,14 +43,12 @@ public sealed partial class XamlPreview
             scope.RequestedThemeVariant = variant ?? _themeAsked;
     }
 
-    /// <summary>Loads a copy of the document. Call on the UI thread.</summary>
-    /// <remarks>
-    /// Loading XAML creates whatever objects it names, so only open files you trust.
-    /// </remarks>
+    /// <summary>This method loads a copy of the document.</summary>
     /// <param name="document">What to draw.</param>
     /// <param name="project">The code the file belongs to, if it has any.</param>
     /// <param name="path">Where the file is, which relative paths in it need.</param>
     /// <returns>The preview.</returns>
+    /// <remarks>Call it on the UI thread.</remarks>
     public static XamlPreview Load(XamlDocument document, ProjectContext? project = null, string? path = null)
     {
         var preview = new XamlPreview(document);
@@ -106,9 +106,10 @@ public sealed partial class XamlPreview
         return preview;
     }
 
-    /// <summary>The element an object was made from, if it was made from this document.</summary>
+    /// <summary>This method finds the element an object was made from.</summary>
     /// <param name="value">The object.</param>
     /// <returns>The element's id, or null.</returns>
+    /// <remarks>It gives null if the object was not made from this document.</remarks>
     public int? ElementOf(object value)
     {
         var info = XamlSourceInfo.GetXamlSourceInfo(value);
@@ -118,29 +119,32 @@ public sealed partial class XamlPreview
             : null;
     }
 
-    /// <summary>The control drawn for an element, if it has one.</summary>
+    /// <summary>This method finds the control drawn for an element, if it has one.</summary>
     /// <param name="elementId">The id of the element.</param>
     /// <returns>The control, or null.</returns>
     public Control? ControlFor(int elementId) =>
         Root.GetVisualDescendants().Prepend(Root).OfType<Control>().FirstOrDefault(c => ElementOf(c) == elementId);
 
-    /// <summary>The topmost, innermost control from the document at a point of <see cref="Root"/>.</summary>
+    /// <summary>This method finds the topmost, innermost control from the document at a point.</summary>
     /// <param name="point">The point.</param>
     /// <returns>The control and its element's id, or null if there is none.</returns>
+    /// <remarks>The point is relative to the root.</remarks>
     public (Control Control, int ElementId)? HitTest(Point point) => HitTest(Root, point);
 
-    /// <summary>The full name of the type an element names, if it is one of those known.</summary>
+    /// <summary>This method works out the full name of the type an element names.</summary>
     /// <param name="namespaceUri">The element's namespace.</param>
     /// <param name="name">The element's name.</param>
     /// <returns>The full name, or null.</returns>
+    /// <remarks>It gives null if the type is not a known one.</remarks>
     public static string? TypeName(string namespaceUri, string name) => FindType(namespaceUri, name)?.FullName;
 
-    /// <summary>
-    /// Blanks what only works inside the program the file belongs to: the code-behind class and
-    /// event handlers. Spaces take their place, so every element keeps its line and column.
-    /// </summary>
+    /// <summary>This method blanks what only works inside the program the file belongs to.</summary>
     /// <param name="document">The document.</param>
     /// <returns>The text to load.</returns>
+    /// <remarks>
+    /// That is the code-behind class and the event handlers. Spaces take their place, so every element
+    /// keeps its line and column.
+    /// </remarks>
     internal static string Prepare(XamlDocument document)
     {
         var text = document.Text.ToCharArray();
@@ -165,11 +169,12 @@ public sealed partial class XamlPreview
         return new string(text);
     }
 
-    /// <summary>Puts the preview in a box that has what the project's application would give it.</summary>
+    /// <summary>This method wraps the preview in a box with the application's look.</summary>
     /// <param name="content">What the preview shows.</param>
     /// <param name="application">The project's application.</param>
     /// <param name="resources">The resources to give it.</param>
     /// <returns>The box.</returns>
+    /// <remarks>The box has what the project's application would give it.</remarks>
     private static Control Dress(Control content, Application application, IResourceDictionary resources)
     {
         var box = new Border { Child = content, Resources = resources };
@@ -208,20 +213,22 @@ public sealed partial class XamlPreview
             : null;
     }
 
-    /// <summary>
-    /// Whether the file gives its root a background. A theme gives every window one too, which
-    /// must not be copied: it would be that of the theme's variant while loading.
-    /// </summary>
+    /// <summary>This method tells whether the file gives its root a background.</summary>
     /// <param name="document">The document.</param>
     /// <returns>True if it does; otherwise, false.</returns>
+    /// <remarks>
+    /// A theme gives every window one too, which must not be copied: it would be that of the theme's
+    /// variant while loading.
+    /// </remarks>
     private static bool SetsBackground(XamlDocument document) =>
         document.Elements[0].Attributes.Any(a => a.Name == "Background")
         || document.Elements.Any(e => e.ParentId == 0 && e.LocalName.EndsWith(".Background", StringComparison.Ordinal));
 
-    /// <summary>A window can't go inside another, so its content goes in a box that stands for it.</summary>
+    /// <summary>This method puts a window's content in a box that stands for it.</summary>
     /// <param name="loaded">What the XAML made.</param>
     /// <param name="ownBackground">Whether the file gives its root a background.</param>
     /// <returns>The control to show.</returns>
+    /// <remarks>A window can't go inside another.</remarks>
     private static Control Host(object loaded, bool ownBackground)
     {
         if (loaded is not Window window)
@@ -270,10 +277,11 @@ public sealed partial class XamlPreview
                 || (dot >= 0 && owner.GetField(name + "Event", flags) is not null));
     }
 
-    /// <summary>The type an element names, among Avalonia's or in a namespace of the project's.</summary>
+    /// <summary>This method finds the type an element names.</summary>
     /// <param name="namespaceUri">The element's namespace.</param>
     /// <param name="name">The element's name.</param>
     /// <returns>The type, or null.</returns>
+    /// <remarks>It looks among Avalonia's, or in a namespace of the project's.</remarks>
     private static Type? FindType(string namespaceUri, string name)
     {
         var assemblies = AppDomain.CurrentDomain.GetAssemblies().AsEnumerable();

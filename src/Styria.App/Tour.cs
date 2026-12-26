@@ -1,63 +1,63 @@
 namespace Styria.App;
 
-/// <summary>What the welcome tour can point at.</summary>
+/// <summary>This enum is what the welcome tour can point at.</summary>
 public enum TourSpot
 {
-    /// <summary>Nothing: the card is in the middle of the window.</summary>
+    /// <summary>This value points at nothing, so the card is in the middle of the window.</summary>
     None,
 
-    /// <summary>The menu bar.</summary>
+    /// <summary>This value points at the menu bar.</summary>
     Menu,
 
-    /// <summary>The toolbar.</summary>
+    /// <summary>This value points at the toolbar.</summary>
     Toolbar,
 
-    /// <summary>The form being designed, as it is drawn.</summary>
+    /// <summary>This value points at the form being designed, as it is drawn.</summary>
     Form,
 
-    /// <summary>The tabs that choose between Design, Preview, XAML and Code.</summary>
+    /// <summary>This value points at the tabs that choose between Design, Preview, XAML and Code.</summary>
     Views,
 
-    /// <summary>The Toolbox panel.</summary>
+    /// <summary>This value points at the Toolbox panel.</summary>
     Toolbox,
 
-    /// <summary>The Tree panel.</summary>
+    /// <summary>This value points at the Tree panel.</summary>
     Tree,
 
-    /// <summary>The Properties panel.</summary>
+    /// <summary>This value points at the Properties panel.</summary>
     Properties,
 
-    /// <summary>The Events panel.</summary>
+    /// <summary>This value points at the Events panel.</summary>
     Events,
 
-    /// <summary>The Problems panel.</summary>
+    /// <summary>This value points at the Problems panel.</summary>
     Problems,
 }
 
-/// <summary>What the user asked of the tour.</summary>
+/// <summary>This enum is what the user asked of the tour.</summary>
 public enum TourMove
 {
-    /// <summary>Go back a card.</summary>
+    /// <summary>This value goes back a card.</summary>
     Back,
 
-    /// <summary>Go on to the next card, or finish after the last.</summary>
+    /// <summary>This value goes on to the next card, or finishes after the last.</summary>
     Next,
 
-    /// <summary>Leave the tour.</summary>
+    /// <summary>This value leaves the tour.</summary>
     Finish,
 }
 
-/// <summary>One card of the welcome tour.</summary>
+/// <summary>This record is one card of the welcome tour.</summary>
 /// <param name="InForm">Whether the card needs the example form open; the others come first.</param>
 /// <param name="Spot">What it points at.</param>
 /// <param name="Title">The card's heading.</param>
 /// <param name="Text">What it says. Paragraphs are separated by a blank line.</param>
 public sealed record TourStep(bool InForm, TourSpot Spot, string Title, string Text);
 
-/// <summary>The welcome tour: what it says, in order, and the small form it is shown on.</summary>
+/// <summary>This class holds the welcome tour: what it says, in order, and the form it is shown on.</summary>
 public static class Tour
 {
-    /// <summary>The cards of the tour.</summary>
+    /// <summary>This field lists the cards of the tour.</summary>
     public static readonly IReadOnlyList<TourStep> Steps =
     [
         new(false, TourSpot.None, "Welcome to Styria",
@@ -96,7 +96,7 @@ public static class Tour
             + "toolbar) chooses the theme.\n\nTake this tour again any time from Help > Welcome tour."),
     ];
 
-    /// <summary>The XAML of the example form the tour opens.</summary>
+    /// <summary>This constant is the XAML of the example form the tour opens.</summary>
     public const string Example = """
         <Window xmlns="https://github.com/avaloniaui"
                 Width="400" Height="300" Title="Welcome">
@@ -108,6 +108,6 @@ public static class Tour
         </Window>
         """;
 
-    /// <summary>The id of the element in the example that the tour selects: its button.</summary>
+    /// <summary>This constant is the id of the example's button, which the tour selects.</summary>
     public const int ExampleButton = 4;
 }

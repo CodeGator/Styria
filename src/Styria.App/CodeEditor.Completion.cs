@@ -8,20 +8,21 @@ using AvaloniaEdit.Editing;
 
 namespace Styria.App;
 
-/// <summary>Suggestions as you type, or on Ctrl+Space.</summary>
+/// <summary>This class offers suggestions in the editor as the user types, or on Ctrl+Space.</summary>
 public sealed partial class CodeEditor
 {
     private Func<string, int, char?, Task<Suggestions?>>? _suggest;
     private CompletionWindow? _completion;
 
-    /// <summary>What is being suggested just now.</summary>
+    /// <summary>This property lists what is being suggested right now.</summary>
     public IReadOnlyList<string> Offered =>
         _completion?.CompletionList.CompletionData.Select(d => d.Text).ToList() ?? [];
 
-    /// <summary>The look for suggestions under way or last done; when it ends, they are on offer or there are none.</summary>
+    /// <summary>This property is the search for suggestions that is under way or last finished.</summary>
+    /// <remarks>When it ends, the suggestions are on offer or there are none.</remarks>
     public Task Completing { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Has suggestions come from a source, as the user types.</summary>
+    /// <summary>This method sets where suggestions come from, and what characters bring them up.</summary>
     /// <param name="suggest">Given the text, the caret and the character just typed, if any.</param>
     /// <param name="after">What, besides a letter, brings suggestions up when typed.</param>
     public void SuggestWith(Func<string, int, char?, Task<Suggestions?>> suggest, string after)
@@ -48,15 +49,15 @@ public sealed partial class CodeEditor
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
-    /// <summary>Types at the caret, as the keyboard would.</summary>
+    /// <summary>This method types text at the caret, as the keyboard would.</summary>
     /// <param name="text">The text to type.</param>
     public void Enter(string text) => _editor.TextArea.PerformTextInput(text);
 
-    /// <summary>Puts the caret just after some text.</summary>
+    /// <summary>This method moves the caret to just after some text.</summary>
     /// <param name="after">The text to go after.</param>
     public void MoveTo(string after) => _editor.CaretOffset = Text.IndexOf(after, StringComparison.Ordinal) + after.Length;
 
-    /// <summary>Takes a suggestion from the list.</summary>
+    /// <summary>This method takes a suggestion from the list.</summary>
     /// <param name="text">The suggestion to take.</param>
     public void Choose(string text)
     {
@@ -66,7 +67,7 @@ public sealed partial class CodeEditor
         _completion.CompletionList.RequestInsertion(EventArgs.Empty);
     }
 
-    /// <summary>Looks for suggestions at the caret, and offers them if there are any.</summary>
+    /// <summary>This method looks for suggestions at the caret and offers them, if there are any.</summary>
     /// <param name="trigger">The character just typed, or null if suggestions were asked for.</param>
     public async Task Complete(char? trigger = null)
     {
@@ -100,8 +101,9 @@ public sealed partial class CodeEditor
             window.CompletionList.SelectItem(typed);
     }
 
-    /// <summary>Starts a look for suggestions; <see cref="Completing"/> ends when this and any look begun before it have.</summary>
+    /// <summary>This method starts a search for suggestions.</summary>
     /// <param name="trigger">The character just typed, or null if suggestions were asked for.</param>
+    /// <remarks>Completing ends once this search, and any begun before it, have ended.</remarks>
     private void Begin(char? trigger = null) => Completing = Task.WhenAll(Completing, Complete(trigger));
 
     private sealed class Entry(CodeEditor owner, Suggestion suggestion) : ICompletionData

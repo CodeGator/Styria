@@ -1,6 +1,6 @@
 namespace Styria.App;
 
-/// <summary>A part of the user guide.</summary>
+/// <summary>This record is a part of the user guide.</summary>
 /// <param name="Title">Its heading, and its line in the contents.</param>
 /// <param name="Text">
 /// Paragraphs. One starting "## " is a subheading, and one starting "• " an item of a list.
@@ -8,13 +8,15 @@ namespace Styria.App;
 /// <param name="Picture">The name of a picture in docs/images to show under it.</param>
 public sealed record GuideSection(string Title, string[] Text, string? Picture = null);
 
-/// <summary>What the user guide says. It is to be kept in step with the program.</summary>
+/// <summary>This class holds what the user guide says.</summary>
+/// <remarks>It is to be kept in step with the program.</remarks>
 public static class UserGuide
 {
-    /// <summary>The title of the section on the keys and the mouse.</summary>
+    /// <summary>This constant is the title of the section on the keys and the mouse.</summary>
     public const string KeysTitle = "Keyboard and mouse";
 
-    /// <summary>The keys and the mouse, and what they do. The last section of the guide.</summary>
+    /// <summary>This field lists the keys and the mouse, and what they do.</summary>
+    /// <remarks>It is the last section of the guide.</remarks>
     public static readonly (string Key, string Does)[] Shortcuts =
     [
         ("F1", "Open this guide"),
@@ -42,7 +44,7 @@ public static class UserGuide
         ("Alt while dragging", "Move or resize without snapping"),
     ];
 
-    /// <summary>The sections of the guide.</summary>
+    /// <summary>This field lists the sections of the guide.</summary>
     public static readonly GuideSection[] Sections =
     [
         new("Getting started",

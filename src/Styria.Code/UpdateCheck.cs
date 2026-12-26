@@ -3,26 +3,29 @@ using System.Text.Json;
 
 namespace Styria.Code;
 
-/// <summary>What GitHub says of the latest release.</summary>
+/// <summary>This record describes the latest release, as GitHub tells of it.</summary>
 /// <param name="Version">The release's version.</param>
 /// <param name="Notes">What is new in it, as plain text; may be empty.</param>
 public sealed record Release(Version Version, string Notes);
 
-/// <summary>The answer to Help > Check for updates: a release, or why there is none.</summary>
+/// <summary>This record is the answer to Help > Check for updates.</summary>
 /// <param name="Release">The latest release, or null.</param>
 /// <param name="Problem">Why there is no release, or null.</param>
+/// <remarks>It is a release, or the reason there is none.</remarks>
 public sealed record UpdateAnswer(Release? Release, string? Problem);
 
-/// <summary>
-/// Asks GitHub for the latest published release. It is asked only when the user chooses the menu
-/// item; nothing about the user or their work is sent, and nothing is downloaded or installed.
-/// </summary>
+/// <summary>This class asks GitHub for the latest published release.</summary>
+/// <remarks>
+/// It asks only when the user chooses the menu item. Nothing about the user or their work is sent, and
+/// nothing is downloaded or installed.
+/// </remarks>
 public static class UpdateCheck
 {
-    /// <summary>Where GitHub tells of the latest release, which is never a draft or a pre-release.</summary>
+    /// <summary>This constant is where GitHub tells of the latest release.</summary>
+    /// <remarks>That is never a draft or a pre-release.</remarks>
     public const string Latest = "https://api.github.com/repos/CodeGator/Styria/releases/latest";
 
-    /// <summary>The page of a release, less its tag.</summary>
+    /// <summary>This constant is the page of a release, less its tag.</summary>
     public const string Pages = "https://github.com/CodeGator/Styria/releases/tag/";
 
     private const int MostNotes = 600;
@@ -34,14 +37,16 @@ public static class UpdateCheck
         Timeout = TimeSpan.FromSeconds(20),
     };
 
-    /// <summary>The page of a release, made from its numbers so that nothing GitHub sent is opened as it stands.</summary>
+    /// <summary>This method makes the page of a release from its numbers.</summary>
     /// <param name="version">The release's version.</param>
     /// <returns>The address of the page.</returns>
+    /// <remarks>That way nothing GitHub sent is opened as it stands.</remarks>
     public static string PageOf(Version version) => $"{Pages}v{version.ToString(3)}";
 
-    /// <summary>Reads <c>1.2.3</c>, with or without a leading <c>v</c>; a pre-release or an odd name is not a version.</summary>
+    /// <summary>This method reads a version such as 1.2.3, with or without a leading v.</summary>
     /// <param name="text">The text of the version.</param>
     /// <returns>The version, or null if it can't be read.</returns>
+    /// <remarks>A pre-release or an odd name is not a version.</remarks>
     public static Version? ParseVersion(string? text)
     {
         if (text is null)
@@ -58,17 +63,18 @@ public static class UpdateCheck
             : null;
     }
 
-    /// <summary>
-    /// Whether a release is newer than the running version. The running version may have a fourth
-    /// number, or none; a release has three, so only three are compared.
-    /// </summary>
+    /// <summary>This method tells whether a release is newer than the running version.</summary>
     /// <param name="release">The version of the release.</param>
     /// <param name="running">The version that is running.</param>
     /// <returns>True if the release is newer; otherwise, false.</returns>
+    /// <remarks>
+    /// The running version may have a fourth number, or none. A release has three, so only three are
+    /// compared.
+    /// </remarks>
     public static bool IsNewer(Version release, Version running) =>
         release > new Version(running.Major, running.Minor, Math.Max(running.Build, 0));
 
-    /// <summary>The latest release, from GitHub's reply.</summary>
+    /// <summary>This method reads the latest release from GitHub's reply.</summary>
     /// <param name="body">The body of the reply.</param>
     /// <returns>The release, or why there is none.</returns>
     public static UpdateAnswer Read(string body)
@@ -90,9 +96,10 @@ public static class UpdateCheck
         }
     }
 
-    /// <summary>A release's notes, without the line GitHub adds with a link to the list of changes.</summary>
+    /// <summary>This method gives a release's notes, without the line GitHub adds.</summary>
     /// <param name="body">The release's notes.</param>
     /// <returns>The notes, tidied.</returns>
+    /// <remarks>That line links to the list of changes.</remarks>
     public static string Notes(string body)
     {
         var kept = body.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => !l.StartsWith("**Full Changelog**", StringComparison.Ordinal));
@@ -104,7 +111,7 @@ public static class UpdateCheck
         return notes[..end];
     }
 
-    /// <summary>Asks <paramref name="url"/> for the latest release.</summary>
+    /// <summary>This method asks a web address for the latest release.</summary>
     /// <param name="url">The address to ask.</param>
     /// <param name="client">What asks; the program's own if none is given.</param>
     /// <param name="cancel">Cancels the question.</param>

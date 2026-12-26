@@ -11,7 +11,8 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>The controls that can be added, each a picture whose name is in its tip.</summary>
+/// <summary>This class shows the controls that can be added, each as a picture.</summary>
+/// <remarks>Its name is in its tip.</remarks>
 public sealed partial class MainWindow
 {
     private static readonly FontFamily Icons = new("avares://Styria.App/Assets/Phosphor.ttf#Phosphor");
@@ -43,7 +44,8 @@ public sealed partial class MainWindow
     private string? ToolboxFile =>
         _layoutFile is null ? null : Path.Combine(Path.GetDirectoryName(_layoutFile)!, "toolbox.json");
 
-    /// <summary>The entries the user has put away, by namespace and name.</summary>
+    /// <summary>This property lists the toolbox entries the user has put away.</summary>
+    /// <remarks>They are kept by namespace and name.</remarks>
     private HashSet<string> HiddenTools
     {
         get
@@ -64,10 +66,10 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The control whose button is lit, if any.</summary>
+    /// <summary>This property gets the control whose button is lit, if any.</summary>
     public string? LitTool => _toolButtons.FirstOrDefault(b => Equals(b.Value.BorderBrush, Brushes.DodgerBlue)).Key;
 
-    /// <summary>Takes a control's button off the toolbox.</summary>
+    /// <summary>This method takes a control's button off the toolbox.</summary>
     /// <param name="key">The control's key among the buttons.</param>
     public void HideTool(string key)
     {
@@ -75,16 +77,19 @@ public sealed partial class MainWindow
         KeepHiddenTools();
     }
 
-    /// <summary>Puts back every button that was taken off the toolbox.</summary>
+    /// <summary>This method puts back every button taken off the toolbox.</summary>
     public void ShowHiddenTools()
     {
         HiddenTools.Clear();
         KeepHiddenTools();
     }
 
-    /// <summary>A control's key among the buttons: a project's own may share a name with another.</summary>
+    /// <summary>This method makes a control's key among the buttons.</summary>
     /// <param name="item">The control.</param>
     /// <returns>The key.</returns>
+    /// <remarks>
+    /// A project's own control may share a name with another, so the key can't be the name alone.
+    /// </remarks>
     private static string ToolKey(PaletteItem item) => item.Space is null ? item.Name : $"{item.Space}.{item.Name}";
 
     private void KeepHiddenTools()
@@ -104,7 +109,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Lists the controls of the open file's project, and of the libraries it uses.</summary>
+    /// <summary>This method lists the controls of the project and the libraries it uses.</summary>
     private void ShowProjectTools()
     {
         foreach (var key in _toolButtons.Keys.Where(k => k.Contains('.')).ToList())
@@ -207,7 +212,7 @@ public sealed partial class MainWindow
         return button;
     }
 
-    /// <summary>Lights up the kind of what is selected, and brings it into view.</summary>
+    /// <summary>This method lights up the kind of the selected element and brings it into view.</summary>
     private void LightTool()
     {
         string? kind = null;

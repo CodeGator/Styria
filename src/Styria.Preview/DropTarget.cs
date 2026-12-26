@@ -5,7 +5,7 @@ using Avalonia.Layout;
 
 namespace Styria.Preview;
 
-/// <summary>Where something dragged would go.</summary>
+/// <summary>This record is where something dragged would go.</summary>
 /// <param name="ParentId">The element it would go in.</param>
 /// <param name="Index">Its place among that element's children, not counting the dragged one.</param>
 /// <param name="Mark">What to light up, in the preview's coordinates: a line in a gap, or a box.</param>
@@ -13,14 +13,15 @@ public sealed record DropTarget(int ParentId, int Index, Rect Mark);
 
 public sealed partial class XamlPreview
 {
-    /// <summary>How close to the edge of a panel a drop goes beside it instead of in it.</summary>
+    /// <summary>This constant is how close to a panel's edge a drop goes beside it instead of in it.</summary>
     private const double Edge = 6;
 
-    /// <summary>Where a drop at a point would go, or null if nowhere.</summary>
+    /// <summary>This method works out where a drop at a point would go.</summary>
     /// <param name="document">The document this preview was drawn from.</param>
     /// <param name="point">A point of <see cref="Root"/>.</param>
     /// <param name="dragged">The element being moved, if it is one of the document's.</param>
     /// <returns>Where it would go, or null if nowhere.</returns>
+    /// <remarks>It gives null if the drop would go nowhere.</remarks>
     public DropTarget? DropAt(XamlDocument document, Point point, int? dragged = null)
     {
         if (HitTest(point) is not { } hit)
@@ -56,13 +57,14 @@ public sealed partial class XamlPreview
         return false;
     }
 
-    /// <summary>Whether a point is on the rim of a panel which sits in another that would take it.</summary>
+    /// <summary>This method tells whether a point is on the rim of a panel.</summary>
     /// <param name="document">The document.</param>
     /// <param name="element">The panel.</param>
     /// <param name="control">The control drawn for the panel.</param>
     /// <param name="point">The point.</param>
     /// <param name="dragged">The id of the element being dragged, or null.</param>
     /// <returns>True if the point is on the rim; otherwise, false.</returns>
+    /// <remarks>It applies to a panel that sits in another that would take the drop.</remarks>
     private bool IsAtEdge(XamlDocument document, XamlElement element, Control control, Point point, int? dragged)
     {
         if (element.ParentId is not { } parent || !HasRoom(document, document.Elements[parent], dragged)

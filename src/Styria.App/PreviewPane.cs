@@ -10,10 +10,11 @@ using Avalonia.Styling;
 
 namespace Styria.App;
 
-/// <summary>
-/// The design in use: its own copy, which takes clicks and typing, in the theme and at the size
-/// chosen. What is typed here never reaches the file.
-/// </summary>
+/// <summary>This class shows the design in use, as the user would see it.</summary>
+/// <remarks>
+/// It is its own copy, which takes clicks and typing, in the theme and at the size chosen. What is
+/// typed here never reaches the file.
+/// </remarks>
 public sealed class PreviewPane : DockPanel
 {
     private static readonly (string Name, Size? Size)[] Sizes =
@@ -51,10 +52,11 @@ public sealed class PreviewPane : DockPanel
     private XamlPreview? _preview;
     private Size _designed;
 
-    /// <summary>Something to tell the user, such as what a click would run.</summary>
+    /// <summary>This event is raised with something to tell the user.</summary>
+    /// <remarks>An example is what a click would run.</remarks>
     public event Action<string>? Told;
 
-    /// <summary>Makes the pane.</summary>
+    /// <summary>This constructor creates the pane.</summary>
     public PreviewPane()
     {
         var bar = new StackPanel
@@ -89,18 +91,19 @@ public sealed class PreviewPane : DockPanel
         Dress();
     }
 
-    /// <summary>Chooses a size for the preview.</summary>
+    /// <summary>This method chooses a size for the preview.</summary>
     /// <param name="index">The place of the size in the list.</param>
     public void SelectSize(int index) => _size.SelectedIndex = index;
 
-    /// <summary>Chooses a theme for the preview.</summary>
+    /// <summary>This method chooses a theme for the preview.</summary>
     /// <param name="index">The place of the theme in the list.</param>
     public void SelectTheme(int index) => _theme.SelectedIndex = index;
 
-    /// <summary>Shows a document. If it hasn't changed, what was typed is still there.</summary>
+    /// <summary>This method shows a document in the pane.</summary>
     /// <param name="document">The document to show.</param>
     /// <param name="project">The project it belongs to, or null.</param>
     /// <param name="path">The path of the file, or null.</param>
+    /// <remarks>If the document has not changed, what was typed is still there.</remarks>
     public void Show(XamlDocument document, ProjectContext? project, string? path)
     {
         (_document, _project, _path) = (document, project, path);
@@ -153,9 +156,10 @@ public sealed class PreviewPane : DockPanel
         _frame.Child = new ThemeVariantScope { RequestedThemeVariant = variant, Child = back };
     }
 
-    /// <summary>Handlers aren't run here, so say which one would have been.</summary>
+    /// <summary>This method says which handler a click would have run.</summary>
     /// <param name="sender">The control that was clicked.</param>
     /// <param name="e">The event data.</param>
+    /// <remarks>Handlers are not run in this pane.</remarks>
     private void OnClick(object? sender, RoutedEventArgs e)
     {
         if (_preview is null || _document is null || e.Source is not Control source

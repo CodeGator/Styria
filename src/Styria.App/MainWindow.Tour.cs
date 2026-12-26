@@ -4,10 +4,11 @@ using Styria.Model;
 
 namespace Styria.App;
 
-/// <summary>
-/// The welcome tour: starting it, the example form it opens, and putting everything back when
-/// it ends. The cards are drawn by <see cref="TourOverlay"/>.
-/// </summary>
+/// <summary>This class runs the welcome tour.</summary>
+/// <remarks>
+/// It starts the tour, opens the example form, and puts everything back when the tour ends. The cards
+/// are drawn by <see cref="TourOverlay"/>.
+/// </remarks>
 public sealed partial class MainWindow
 {
     private static int _toursMade;
@@ -18,14 +19,17 @@ public sealed partial class MainWindow
     private string? _tourFolder;
     private string? _tourReturn;
 
-    /// <summary>Whether the tour is shown by itself, at the start, to someone who has not seen it.</summary>
+    /// <summary>This property tells whether the tour starts by itself.</summary>
+    /// <remarks>It does so at the start, for someone who has not seen it.</remarks>
     public bool TourAtStart { get; set; }
 
-    /// <summary>The card of the tour being shown, from 0, or null when there is no tour.</summary>
+    /// <summary>This property gets the card being shown, counting from zero.</summary>
+    /// <remarks>It is null when there is no tour.</remarks>
     public int? TourCard => _tourStep;
 
-    /// <summary>Starts the welcome tour, after asking about unsaved changes. The open form comes back at the end.</summary>
+    /// <summary>This method starts the welcome tour, after asking about unsaved changes.</summary>
     /// <returns>A task that ends once the tour has started.</returns>
+    /// <remarks>The open form comes back at the end.</remarks>
     public async Task StartTour()
     {
         if (_tourStep is not null || !await MayDiscard())
@@ -47,7 +51,7 @@ public sealed partial class MainWindow
         GoToTourCard(0);
     }
 
-    /// <summary>Does what the user asked of the tour.</summary>
+    /// <summary>This method does what the user asked of the tour.</summary>
     /// <param name="move">What was asked.</param>
     public void MoveTour(TourMove move)
     {
@@ -109,7 +113,7 @@ public sealed partial class MainWindow
         _tour.Present(step, k + 1, Tour.Steps.Count);
     }
 
-    /// <summary>Makes the example form in a folder of its own, and opens it.</summary>
+    /// <summary>This method makes the example form in a folder of its own, and opens it.</summary>
     /// <returns>True if it was opened; otherwise, false.</returns>
     private bool OpenTourExample()
     {
@@ -167,7 +171,8 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Closes the open form, leaving the window as it is before one is opened.</summary>
+    /// <summary>This method closes the open form.</summary>
+    /// <remarks>It leaves the window as it is before any form is opened.</remarks>
     private void CloseForm()
     {
         _xamlTimer.Stop();

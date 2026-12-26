@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Styria.App;
 
-/// <summary>Handlers the XAML names that the code no longer has.</summary>
+/// <summary>This class deals with handlers that the XAML names and the code no longer has.</summary>
 public sealed partial class MainWindow
 {
     private readonly Border _lost = new()
@@ -18,12 +18,13 @@ public sealed partial class MainWindow
         Padding = new Thickness(8),
     };
 
-    /// <summary>What each method looked like when last seen, to recognise it under a new name.</summary>
+    /// <summary>This field holds what each method looked like when last seen.</summary>
+    /// <remarks>It is used to recognise a method under a new name.</remarks>
     private readonly Dictionary<string, Method> _known = [];
     private readonly HashSet<string> _ignored = [];
     private ClassCode? _class;
 
-    /// <summary>Points every event that names one method at another, as a single edit.</summary>
+    /// <summary>This method points every event that names one method at another, as a single edit.</summary>
     /// <param name="from">The name of the method now named.</param>
     /// <param name="to">The name to point at.</param>
     public void Relink(string from, string to)
@@ -38,7 +39,7 @@ public sealed partial class MainWindow
         });
     }
 
-    /// <summary>Takes a method's name off every event that has it.</summary>
+    /// <summary>This method takes a method's name off every event that has it.</summary>
     /// <param name="method">The name of the method.</param>
     public void Unlink(string method)
     {
@@ -52,7 +53,7 @@ public sealed partial class MainWindow
         });
     }
 
-    /// <summary>Writes a missing method into the code, to be saved with the rest.</summary>
+    /// <summary>This method writes a missing method into the code, to be saved with the rest.</summary>
     /// <param name="method">The name of the method.</param>
     public void CreateMissing(string method)
     {
@@ -82,7 +83,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The events that name a method, by that name.</summary>
+    /// <summary>This method groups the events that name a method, by that name.</summary>
     /// <returns>The events, by the name of the method.</returns>
     private Dictionary<string, List<Wire>> Wired()
     {
@@ -106,7 +107,7 @@ public sealed partial class MainWindow
         return wired;
     }
 
-    /// <summary>Shows the first handler that is named but isn't there, with what can be done.</summary>
+    /// <summary>This method shows the first handler that is named but missing, with what can be done.</summary>
     private void ShowMissing()
     {
         _lost.IsVisible = false;
@@ -170,13 +171,14 @@ public sealed partial class MainWindow
         _lost.IsVisible = true;
     }
 
-    /// <summary>
-    /// A method that has gone was renamed if exactly one new one is otherwise the same, and that
-    /// one matches nothing else that has gone.
-    /// </summary>
+    /// <summary>This method works out which missing methods were renamed.</summary>
     /// <param name="wired">The events that name a method, by that name.</param>
     /// <param name="missing">The names of methods that are gone.</param>
     /// <returns>The new name for each method that was renamed.</returns>
+    /// <remarks>
+    /// A method was renamed if exactly one new one is otherwise the same, and that one matches nothing
+    /// else that is gone.
+    /// </remarks>
     private Dictionary<string, string> Renames(Dictionary<string, List<Wire>> wired, List<string> missing)
     {
         var added = _class!.Methods.Where(m => !_known.ContainsKey(m.Name) && !wired.ContainsKey(m.Name)).ToList();
@@ -197,7 +199,7 @@ public sealed partial class MainWindow
         return button;
     }
 
-    /// <summary>One event in the XAML that names a method.</summary>
+    /// <summary>This record is one event in the XAML that names a method.</summary>
     /// <param name="Id">The id of the element.</param>
     /// <param name="Event">The event that names the method.</param>
     private sealed record Wire(int Id, EventInfoItem Event);

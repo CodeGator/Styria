@@ -5,17 +5,18 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>C# suggestions and compile errors, once the project has been read.</summary>
+/// <summary>This class gives C# suggestions and compile errors, once the project is read.</summary>
 public sealed partial class MainWindow
 {
     private CodeHelp? _help;
 
     private string? _helpFor;
 
-    /// <summary>The reading of the project that is under way or done, if the file has code.</summary>
+    /// <summary>This property is the reading of the project that is under way or done.</summary>
+    /// <remarks>It applies only if the file has code.</remarks>
     public Task CodeHelpLoading { get; private set; } = Task.CompletedTask;
 
-    /// <summary>The last check of the code for errors.</summary>
+    /// <summary>This property is the last check of the code for errors.</summary>
     public Task CodeChecking { get; private set; } = Task.CompletedTask;
 
     private void ForgetCodeHelp()
@@ -25,7 +26,8 @@ public sealed partial class MainWindow
         CodeHelpLoading = Task.CompletedTask;
     }
 
-    /// <summary>Reads the project in the background: again if its files have changed.</summary>
+    /// <summary>This method reads the project in the background.</summary>
+    /// <remarks>It reads again if the project's files have changed.</remarks>
     private void LoadCodeHelp()
     {
         if (_path is null || _codeText is null || !CodeHelpLoading.IsCompleted)
@@ -57,8 +59,9 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The named controls of the project's XAML files, this one as it stands now.</summary>
+    /// <summary>This method lists the named controls of the project's XAML files.</summary>
     /// <returns>The XAML classes of the project.</returns>
+    /// <remarks>The open file is taken as it stands now.</remarks>
     private List<XamlClass> XamlClasses()
     {
         var found = new List<XamlClass>();

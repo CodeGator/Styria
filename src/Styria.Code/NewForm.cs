@@ -5,10 +5,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Styria.Code;
 
-/// <summary>The text of a new form, or of a copy of one under another name.</summary>
+/// <summary>This class makes the text of a new form, or of a copy of one under another name.</summary>
 public static class NewForm
 {
-    /// <summary>The full class name a form at a path would have in its project.</summary>
+    /// <summary>This method works out the full class name a form at a path would have.</summary>
     /// <param name="projectFile">The path of the project file.</param>
     /// <param name="xamlPath">The path of the form.</param>
     /// <returns>The full class name.</returns>
@@ -26,7 +26,7 @@ public static class NewForm
         return string.Join('.', parts.Select(Identifier).Prepend(root).Append(name).Where(p => p.Length > 0));
     }
 
-    /// <summary>The XAML of a new form.</summary>
+    /// <summary>This method makes the XAML of a new form.</summary>
     /// <param name="className">The full name of its class, or null for XAML with no code.</param>
     /// <param name="window">True for a window; false for a user control.</param>
     /// <returns>The XAML.</returns>
@@ -40,7 +40,7 @@ public static class NewForm
             + $"  <StackPanel Margin=\"16\" Spacing=\"8\">\n  </StackPanel>\n</{root}>\n").ReplaceLineEndings();
     }
 
-    /// <summary>The code-behind of a new form.</summary>
+    /// <summary>This method makes the code-behind of a new form.</summary>
     /// <param name="window">True for a window; false for a user control.</param>
     /// <param name="className">The full name of the class.</param>
     /// <returns>The code.</returns>
@@ -54,7 +54,7 @@ public static class NewForm
             + $"    public {name}() => InitializeComponent();\n}}\n").ReplaceLineEndings();
     }
 
-    /// <summary>XAML with the class it names changed.</summary>
+    /// <summary>This method changes the class that a XAML text names.</summary>
     /// <param name="xaml">The XAML.</param>
     /// <param name="from">The class named now.</param>
     /// <param name="to">The class to name.</param>
@@ -62,14 +62,15 @@ public static class NewForm
     public static string RenameXaml(string xaml, string from, string to) =>
         Regex.Replace(xaml, $"""(:Class\s*=\s*["']){Regex.Escape(from)}(?=["'])""", m => m.Groups[1].Value + to);
 
-    /// <summary>
-    /// A code-behind file with its class renamed. If the class moves to another namespace, the
-    /// old one is still used, so that what was beside it is still found.
-    /// </summary>
+    /// <summary>This method renames the class in a code-behind file.</summary>
     /// <param name="code">The code-behind text.</param>
     /// <param name="from">The class's full name now.</param>
     /// <param name="to">The class's new full name.</param>
     /// <returns>The changed code.</returns>
+    /// <remarks>
+    /// If the class moves to another namespace, the old one is still used, so that what was beside it
+    /// is still found.
+    /// </remarks>
     public static string RenameCode(string code, string from, string to)
     {
         var (oldSpace, oldName) = Split(from);

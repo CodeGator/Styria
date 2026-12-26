@@ -5,20 +5,21 @@ using Avalonia.Styling;
 
 namespace Styria.App;
 
-/// <summary>Which theme the designer itself wears.</summary>
+/// <summary>This enum is the theme the designer itself wears.</summary>
 public enum AppTheme
 {
-    /// <summary>Whichever the system uses.</summary>
+    /// <summary>This value follows the system's theme.</summary>
     System,
 
-    /// <summary>The light theme.</summary>
+    /// <summary>This value is the light theme.</summary>
     Light,
 
-    /// <summary>The dark theme.</summary>
+    /// <summary>This value is the dark theme.</summary>
     Dark,
 }
 
-/// <summary>What the user has chosen about how the designer looks and works, kept between runs.</summary>
+/// <summary>This class holds the user's choices about how the designer looks and works.</summary>
+/// <remarks>They are kept between runs.</remarks>
 public sealed class Preferences
 {
     private const long MaxFileBytes = 1 << 16;
@@ -26,25 +27,28 @@ public sealed class Preferences
     private readonly string? _file;
     private bool? _tourSeen;
 
-    /// <summary>The user's own preferences; tests put some of theirs here.</summary>
+    /// <summary>This property gets the user's own preferences.</summary>
+    /// <remarks>Tests put some of theirs here.</remarks>
     public static Preferences Default { get; set; } = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "preferences.json"));
 
-    /// <summary>The theme the designer wears.</summary>
+    /// <summary>This property is the theme the designer wears.</summary>
     public AppTheme Theme { get; set; }
 
-    /// <summary>Whether the welcome tour has been shown, so that it isn't again unasked.</summary>
+    /// <summary>This property tells whether the welcome tour has been shown.</summary>
+    /// <remarks>It stops the tour from starting again unasked.</remarks>
     public bool TourSeen
     {
         get => _tourSeen ?? false;
         set => _tourSeen = value;
     }
 
-    /// <summary>Whether the user, or the program, has ever said if the tour has been seen.</summary>
+    /// <summary>This property tells whether anyone has ever said if the tour was seen.</summary>
     public bool TourRecorded => _tourSeen is not null;
 
-    /// <summary>Reads the preferences in a file, or the usual ones if there are none that can be read.</summary>
+    /// <summary>This constructor reads the preferences from a file.</summary>
     /// <param name="file">Where the preferences are kept between runs, or null to keep them for this run only.</param>
+    /// <remarks>If there are none that can be read, it uses the usual ones.</remarks>
     public Preferences(string? file)
     {
         _file = file;
@@ -66,7 +70,7 @@ public sealed class Preferences
         }
     }
 
-    /// <summary>Has the application wear a theme.</summary>
+    /// <summary>This method makes the application wear a theme.</summary>
     /// <param name="theme">The theme to wear.</param>
     public static void Apply(AppTheme theme)
     {
@@ -81,7 +85,7 @@ public sealed class Preferences
         }
     }
 
-    /// <summary>Writes the preferences to their file, if they have one.</summary>
+    /// <summary>This method writes the preferences to their file, if they have one.</summary>
     /// <exception cref="IOException">The file could not be written.</exception>
     /// <exception cref="UnauthorizedAccessException">The file could not be written.</exception>
     public void Save()

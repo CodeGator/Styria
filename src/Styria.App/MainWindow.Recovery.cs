@@ -2,7 +2,7 @@ using Avalonia.Threading;
 
 namespace Styria.App;
 
-/// <summary>Keeping unsaved work aside as it is done, and offering it back after a crash.</summary>
+/// <summary>This class keeps unsaved work aside as it is done, and offers it back after a crash.</summary>
 public sealed partial class MainWindow
 {
     private readonly DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -12,11 +12,13 @@ public sealed partial class MainWindow
 
     private RecoveryStore? _recovery;
 
-    /// <summary>With nowhere to keep the designer's own files, there are no backups.</summary>
+    /// <summary>This property gets the store where backups are kept.</summary>
+    /// <remarks>There are no backups when the designer has nowhere to keep its own files.</remarks>
     private RecoveryStore? Recovery =>
         _recovery ??= _layoutFile is null ? null : new RecoveryStore(Path.Combine(Path.GetDirectoryName(_layoutFile)!, "recovery"));
 
-    /// <summary>Puts the unsaved work aside as it now is, or removes what was, once it is saved.</summary>
+    /// <summary>This method puts the unsaved work aside as it is now.</summary>
+    /// <remarks>Once the work is saved, it removes the backup instead.</remarks>
     public void BackUp()
     {
         if (Recovery is not { } store || _path is null || _document is null)
@@ -53,7 +55,7 @@ public sealed partial class MainWindow
     // The last chance before the designer goes down; the failure is left to take its course.
     private void BackUpOnFailure(object sender, DispatcherUnhandledExceptionEventArgs e) => BackUp();
 
-    /// <summary>Notes that a file just opened has work waiting for it.</summary>
+    /// <summary>This method notes that a file just opened has work waiting for it.</summary>
     private void LookForBackup()
     {
         if (_offering || Recovery is not { } store || _path is null)
@@ -89,9 +91,10 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Brings the kept work back as unsaved changes; undo goes back to the file.</summary>
+    /// <summary>This method brings the kept work back as unsaved changes.</summary>
     /// <param name="backup">The kept work.</param>
     /// <param name="file">The path of the form.</param>
+    /// <remarks>Undo goes back to the file.</remarks>
     private void Restore(Backup backup, string file)
     {
         if (!string.Equals(backup.Path, _path, StringComparison.OrdinalIgnoreCase))

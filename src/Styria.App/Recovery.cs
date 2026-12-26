@@ -6,7 +6,7 @@ using Styria.Model;
 
 namespace Styria.App;
 
-/// <summary>Unsaved work on one form, kept aside in case the designer doesn't get to save it.</summary>
+/// <summary>This record holds unsaved work on a form, kept aside in case it is lost.</summary>
 /// <param name="Path">The form's XAML file.</param>
 /// <param name="Xaml">The unsaved XAML, or null if it had no changes.</param>
 /// <param name="Code">The unsaved code-behind, or null if it had no changes.</param>
@@ -20,19 +20,20 @@ public sealed record Backup(string Path, byte[]? Xaml, byte[]? Code, string Xaml
 {
     private const long MaxFileBytes = 4L * XamlDocument.MaxBytes;
 
-    /// <summary>A fingerprint of some bytes.</summary>
+    /// <summary>This method makes a fingerprint of some bytes.</summary>
     /// <param name="bytes">The bytes.</param>
     /// <returns>The fingerprint, in hexadecimal.</returns>
     public static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
-    /// <summary>Where the backup of a form is kept: one for each file.</summary>
+    /// <summary>This method works out where the backup of a form is kept.</summary>
     /// <param name="folder">The folder the backups are kept in.</param>
     /// <param name="path">The path of the form.</param>
     /// <returns>The path of the backup.</returns>
+    /// <remarks>There is one for each file.</remarks>
     public static string FileFor(string folder, string path) => System.IO.Path.Combine(folder,
         Hash(Encoding.UTF8.GetBytes(path.ToUpperInvariant()))[..16] + ".json");
 
-    /// <summary>Reads a backup from a file.</summary>
+    /// <summary>This method reads a backup from a file.</summary>
     /// <param name="file">The path of the backup.</param>
     /// <returns>The backup in a file, or null if there is none that can be read.</returns>
     public static Backup? Read(string file)
@@ -50,7 +51,7 @@ public sealed record Backup(string Path, byte[]? Xaml, byte[]? Code, string Xaml
         }
     }
 
-    /// <summary>Writes the backup to a file.</summary>
+    /// <summary>This method writes the backup to a file.</summary>
     /// <param name="file">The path of the file.</param>
     public void Write(string file)
     {
@@ -58,8 +59,9 @@ public sealed record Backup(string Path, byte[]? Xaml, byte[]? Code, string Xaml
         SafeFile.Write(file, JsonSerializer.SerializeToUtf8Bytes(this));
     }
 
-    /// <summary>Whether another designer that is still running wrote it, so that it is its business.</summary>
+    /// <summary>This method tells whether another running designer wrote this backup.</summary>
     /// <returns>True if another running designer wrote it; otherwise, false.</returns>
+    /// <remarks>If so, it is that designer's business.</remarks>
     public bool IsAnothers()
     {
         if (Process == Environment.ProcessId)

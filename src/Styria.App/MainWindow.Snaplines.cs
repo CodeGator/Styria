@@ -4,21 +4,20 @@ using Avalonia.Media;
 
 namespace Styria.App;
 
-/// <summary>The guides shown while a control is moved or resized.</summary>
+/// <summary>This class shows the guides while a control is moved or resized.</summary>
 public sealed partial class MainWindow
 {
     private readonly List<Border> _guides = [];
 
-    /// <summary>The guides on screen.</summary>
+    /// <summary>This property lists the guides on screen.</summary>
     public IReadOnlyList<Guide> Guides { get; private set; } = [];
 
-    /// <summary>
-    /// How much further the box of the selected control should go to line up, showing the guides.
-    /// </summary>
+    /// <summary>This method works out how much further the selected control's box should go to line up.</summary>
     /// <param name="box">Where the control would be.</param>
     /// <param name="across">The id of the control that is moved across, or null.</param>
     /// <param name="down">The id of the control that is moved down, or null.</param>
     /// <returns>How much further to go.</returns>
+    /// <remarks>It also shows the guides.</remarks>
     private Vector SnapBox(Rect box, int? across, int? down)
     {
         if (_preview is null || _document is null || _selected is not { } id

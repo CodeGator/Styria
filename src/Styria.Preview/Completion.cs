@@ -5,30 +5,31 @@ using Avalonia.Media;
 
 namespace Styria.Preview;
 
-/// <summary>Something that could be typed.</summary>
+/// <summary>This record is something that could be typed.</summary>
 /// <param name="Text">What it is listed and matched as.</param>
 /// <param name="Insert">What is written.</param>
 /// <param name="CaretBack">How far before the end of that the caret is left.</param>
 /// <param name="Description">A note on what it is, or null.</param>
 public sealed record Suggestion(string Text, string Insert, int CaretBack = 0, string? Description = null);
 
-/// <summary>What could go at a place, replacing from <paramref name="Start"/> up to the caret.</summary>
+/// <summary>This record holds the suggestions offered at one place in the text.</summary>
 /// <param name="Items">The suggestions.</param>
 /// <param name="Start">Where the replaced text starts.</param>
+/// <remarks>It replaces the text from the start up to the caret.</remarks>
 public sealed record Suggestions(int Start, IReadOnlyList<Suggestion> Items);
 
 public sealed partial class XamlPreview
 {
     private static readonly string[] MarkupExtensions = ["Binding", "StaticResource", "DynamicResource"];
 
-    /// <summary>
-    /// What could be typed at a position. The text is read as it stands, since it is seldom sound
-    /// XML while it is being typed.
-    /// </summary>
+    /// <summary>This method works out what could be typed at a position.</summary>
     /// <param name="handlers">The methods that could handle an event with these argument types.</param>
     /// <param name="text">The text.</param>
     /// <param name="offset">The caret's position in the text.</param>
     /// <returns>What could be typed, or null if there is nothing.</returns>
+    /// <remarks>
+    /// The text is read as it stands, since it is seldom sound XML while it is being typed.
+    /// </remarks>
     public static Suggestions? Suggest(
         string text, int offset, Func<IReadOnlyCollection<string>, IReadOnlyList<string>>? handlers = null)
     {
@@ -148,7 +149,7 @@ public sealed partial class XamlPreview
         return (caret.Start, Plain(values));
     }
 
-    /// <summary>Reads up to the caret to see what it is in.</summary>
+    /// <summary>This method reads up to the caret to see what it is in.</summary>
     /// <param name="text">The text.</param>
     /// <param name="offset">The caret's position in the text.</param>
     /// <returns>What the caret is in.</returns>
