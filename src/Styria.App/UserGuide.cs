@@ -124,6 +124,7 @@ public static class UserGuide
         new("Files and saving",
         [
             "A dot in the title marks unsaved changes. Closing, or opening another file, asks whether to save them. Save writes both the XAML and the code-behind, and then builds the project in the background; the build's errors are marked in the editors.",
+            "File > Preferences… (or the gear on the toolbar) chooses the theme of the designer itself: light, dark, or the same as the system. It is tried as soon as it is picked, kept when you press OK, and undone by Cancel. It doesn't change a form's own theme, which the Preview theme list shows.",
             "File > Save As… writes a copy under a new name, with its class renamed to match, and goes on with the copy.",
             "If a file changes outside the designer, it is reloaded. If you have unsaved changes too, you are asked which to keep.",
             "## After a crash",

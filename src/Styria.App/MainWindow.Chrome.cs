@@ -17,6 +17,7 @@ public sealed partial class MainWindow
     private readonly Button _openButton = new();
     private readonly Button _saveButton = new() { IsEnabled = false };
     private readonly Button _stopButton = new() { IsEnabled = false };
+    private readonly Button _preferencesButton = new();
     private readonly MenuItem _saveAsItem = new() { Header = "Save _As…", IsEnabled = false };
     private readonly MenuItem _deleteItem = new() { Header = "_Delete", InputGesture = new KeyGesture(Key.Delete), IsEnabled = false };
 
@@ -41,6 +42,8 @@ public sealed partial class MainWindow
             Like("_Save", _saveButton, new KeyGesture(Key.S, KeyModifiers.Control)),
             _saveAsItem,
             new Separator(),
+            Item("_Preferences…", null, ShowPreferences),
+            new Separator(),
             Item("E_xit", null, Close));
         // Undo, redo and delete have their keys handled where an editor can keep them for itself.
         var undo = Like("_Undo", _undoButton, null);
@@ -55,6 +58,8 @@ public sealed partial class MainWindow
         var help = Top("_Help", Item("User _guide", new KeyGesture(Key.F1), ShowGuide), Item("Check for _updates...", null, async () => await new UpdateWindow().ShowDialog(this)), new Separator(), Item("_About Styria", null, async () => await new AboutWindow().ShowDialog(this)));
         return new Menu { ItemsSource = new[] { file, edit, ViewMenu(), Top("F_ormat", FormatItems()), run, help } };
     }
+
+    private async void ShowPreferences() => await new PreferencesWindow().ShowDialog(this);
 
     private GuideWindow? _guide;
 
@@ -80,6 +85,7 @@ public sealed partial class MainWindow
         _runButton.Click += (_, _) => Run(formOnly: false);
         _formButton.Click += (_, _) => Run(formOnly: true);
         _stopButton.Click += (_, _) => StopApp();
+        _preferencesButton.Click += (_, _) => ShowPreferences();
 
         Dress(_openButton, "Open", "Open (Ctrl+O)", "M1,3 L6,3 L8,5 L15,5 L15,13 L1,13 Z");
         Dress(_saveButton, "Save", "Save (Ctrl+S)",
@@ -91,6 +97,10 @@ public sealed partial class MainWindow
         Dress(_formButton, "Run form", null, "M1,2 L15,2 L15,14 L1,14 Z M1,5 L15,5 M6,7 L11,9.5 L6,12 Z",
             Brushes.ForestGreen);
         Dress(_stopButton, "Stop", "Stop (Shift+F5)", "M3,3 L13,3 L13,13 L3,13 Z", Brushes.Firebrick, filled: true);
+
+        Dress(_preferencesButton, "Preferences", "Preferences",
+            "M8,5.5 A2.5,2.5 0 1 0 8,10.5 A2.5,2.5 0 1 0 8,5.5 Z M8,3 A5,5 0 1 0 8,13 A5,5 0 1 0 8,3 Z "
+            + "M8,1 L8,3 M8,13 L8,15 M1,8 L3,8 M13,8 L15,8 M3,3 L4.5,4.5 M11.5,11.5 L13,13 M13,3 L11.5,4.5 M4.5,11.5 L3,13");
 
         static Control Gap() => new Border
         {
@@ -106,7 +116,7 @@ public sealed partial class MainWindow
             Margin = new Thickness(8, 2),
             Children =
             {
-                _openButton, _saveButton, Gap(), _undoButton, _redoButton, Gap(), _runButton, _formButton, _stopButton,
+                _openButton, _saveButton, Gap(), _undoButton, _redoButton, Gap(), _runButton, _formButton, _stopButton, Gap(), _preferencesButton,
             },
         };
     }

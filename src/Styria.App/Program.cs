@@ -27,6 +27,7 @@ public sealed class DesignerApp : Application
     /// <summary>Shows the main window once the framework is ready.</summary>
     public override void OnFrameworkInitializationCompleted()
     {
+        Preferences.Apply(Preferences.Default.Theme);
         // Left to take its course afterwards; this only has it written down.
         Dispatcher.UIThread.UnhandledException += (_, e) => CrashLog.Write(e.Exception, "Unhandled exception on the window's thread");
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
