@@ -34,12 +34,18 @@ $out = Join-Path $root "dist\installer"
 New-Item -ItemType Directory -Force $out | Out-Null
 $msi = Join-Path $out "Styria-$version-x64.msi"
 
+# The installer shows the license as rich text.
+$license = Join-Path $out "license.rtf"
+$body = (Get-Content -LiteralPath LICENSE -Raw) -replace '([\\{}])', '\$1' -replace '\r?\n\r?\n', '\par\par ' -replace '\r?\n', ' '
+Set-Content -LiteralPath $license -Encoding ascii -Value "{\rtf1\ansi{\fonttbl{\f0 Segoe UI;}}\f0\fs18 $body}"
+
 Write-Host "Building installer $msi ..."
 wix build installer\styria.wxs -arch x64 -ext WixToolset.UI.wixext `
     -d "Version=$version" `
     -d "Manufacturer=$Manufacturer" `
     -d "BinDir=$publish" `
     -d "IconFile=$(Join-Path $root 'src\Styria.App\Assets\styria.ico')" `
+    -d "License=$license" `
     -o $msi
 if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
 Write-Host "Done: $msi"

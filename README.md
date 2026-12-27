@@ -75,7 +75,7 @@ Styria it offers a short welcome tour.
 **Open only projects you trust:** drawing a file runs the project's code, and building runs its
 MSBuild targets. So the first time you open a file of a project, Styria shows it as plain XAML,
 without building or running anything, until you choose **Trust this folder**. Trusted folders are
-kept in `%AppData%\Styria\trusted.json`. The project must use Avalonia 12.
+kept in `%AppData%\CodeGator\Styria\trusted.json`. The project must use Avalonia 12.
 
 ## Feedback
 

@@ -12,7 +12,7 @@ public static class CrashLog
     /// <summary>This property gets or sets where the log is kept.</summary>
     /// <remarks>Tests put it elsewhere.</remarks>
     public static string File { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "logs", "styria.log");
+        Code.DataFolder.Roaming, "logs", "styria.log");
 
     /// <summary>This method adds an entry to the log.</summary>
     /// <param name="error">The exception that was thrown, or null if there was none.</param>

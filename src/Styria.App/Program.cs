@@ -33,7 +33,7 @@ public sealed class DesignerApp : Application
         Dispatcher.UIThread.UnhandledException += (_, e) => CrashLog.Write(e.Exception, "Unhandled exception on the window's thread");
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var layout = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "layout.json");
+            var layout = Path.Combine(Code.DataFolder.Roaming, "layout.json");
             // Someone who had a layout kept before there was a tour has found their way around,
             // unless they have since asked for it.
             if (File.Exists(layout) && !Preferences.Default.TourRecorded)

@@ -16,7 +16,7 @@ public class TrustStore
     /// <summary>This property gets the user's own list of trusted folders.</summary>
     /// <remarks>Tests put one of theirs here.</remarks>
     public static TrustStore Default { get; set; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "trusted.json"));
+        Code.DataFolder.Roaming, "trusted.json"));
 
     /// <summary>This constructor opens a list of trusted folders.</summary>
     /// <param name="file">Where the folders are kept between runs, or null to keep them for this run only.</param>

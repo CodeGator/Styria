@@ -30,7 +30,7 @@ public sealed class Preferences
     /// <summary>This property gets the user's own preferences.</summary>
     /// <remarks>Tests put some of theirs here.</remarks>
     public static Preferences Default { get; set; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Styria", "preferences.json"));
+        Code.DataFolder.Roaming, "preferences.json"));
 
     /// <summary>This property is the theme the designer wears.</summary>
     public AppTheme Theme { get; set; }

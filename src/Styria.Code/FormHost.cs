@@ -64,8 +64,7 @@ public static class FormHost
     public static string FolderFor(string projectFile, string className)
     {
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(projectFile) + "|" + className)))[..12];
-        var own = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(own.Length > 0 ? own : Path.GetTempPath(), "Styria", "run", key);
+        return Path.Combine(DataFolder.Local, "run", key);
     }
 
     internal static async Task<string> QueryAsync(string project, params string[] arguments)

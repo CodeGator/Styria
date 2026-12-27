@@ -182,9 +182,8 @@ public class FormHostFolderTests
     [Fact]
     public void The_folder_is_the_users_own_and_the_same_for_the_same_form()
     {
-        var own = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var folder = FormHost.FolderFor("C:/x/App.csproj", "App.Main");
-        Assert.StartsWith(Path.Combine(own, "Styria", "run"), folder);
+        Assert.StartsWith(Path.Combine(DataFolder.Local, "run"), folder);
         Assert.DoesNotContain(Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar + "Styria", folder);
         Assert.Equal(folder, FormHost.FolderFor("C:/x/../x/App.csproj", "App.Main"));
         Assert.NotEqual(folder, FormHost.FolderFor("C:/x/App.csproj", "App.Other"));
